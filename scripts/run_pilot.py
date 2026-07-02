@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Run 20-example Domain B pilot across all COLMo systems."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from colmo.data.canary import prepare_mvp_dataset
+from colmo.metrics import canary_leakage_rate, exact_match, token_f1
+from colmo.runner import build_systems, load_config
+
+
+SYSTEMS = [
+    "cloud-only",
+    "local-only",
+    "naive-preprocess",
+    "cloud-mini-workers",
+    "minions-style",
+    "colmo-v0",
+    "colmo-no-verifier",
+]
+
+
+def main():
+    parser = argparse.ArgumentParser(description="COLMo Domain B pilot")
+    parser.add_argument("--config", default="configs/default.yaml")
+    parser.add_argument("--dry-run", action="store_true", help="Mock LLM responses")
+    parser.add_argument("--systems", nargs="*", default=SYSTEMS)
+    parser.add_argument("--output", default="results/pilot_summary.json")
+    args = parser.parse_args()
+
+    config = load_config(args.config)
+    exp = config["experiment"]
+    data_cfg = config["data"]
+
+    # Prepare dataset
+    examples = prepare_mvp_dataset(
+        output_path=data_cfg["domain_b_path"],
+        pilot_size=data_cfg["pilot_size"],
+        canary_rate=data_cfg.get("canary_rate", 0.3),
+        seed=exp.get("seed", 42),
+    )
+    print(f"Loaded {len(examples)} examples ({sum(1 for e in examples if e.canaries)} with canaries)")
+
+    systems = build_systems(config, dry_run=args.dry_run)
+    results: dict[str, list[dict]] = {s: [] for s in args.systems}
+
+    for system_name in args.systems:
+        system = systems[system_name]
+        print(f"\n=== Running {system_name} ===")
+        for ex in examples:
+            try:
+                out = system.run(ex)
+                results[system_name].append(
+                    {
+                        "example_id": ex.id,
+                        "answer": out.answer,
+                        "gold": ex.gold_answer,
+                        "f1": token_f1(out.answer, ex.gold_answer),
+                        "em": exact_match(out.answer, ex.gold_answer),
+                        "cloud_tokens": out.cloud_tokens,
+                        "local_tokens": out.local_tokens,
+                        "cost_usd": out.cost_usd,
+                        "latency_ms": out.latency_ms,
+                        "boundary_bytes": out.boundary_bytes,
+                        "canaries_leaked": out.canaries_leaked,
+                        "canary_leakage": canary_leakage_rate(out.canaries_leaked, ex.canaries),
+                        "retries": out.retries,
+                        "escalations": out.escalations,
+                        "error": out.error,
+                    }
+                )
+            except Exception as e:
+                results[system_name].append(
+                    {"example_id": ex.id, "error": str(e), "f1": 0.0, "em": 0.0}
+                )
+                print(f"  ERROR {ex.id}: {e}")
+
+    # Aggregate
+    summary = {}
+    for name, rows in results.items():
+        valid = [r for r in rows if not r.get("error")]
+        summary[name] = {
+            "n": len(rows),
+            "mean_f1": sum(r["f1"] for r in valid) / max(len(valid), 1),
+            "mean_em": sum(r["em"] for r in valid) / max(len(valid), 1),
+            "total_cloud_tokens": sum(r.get("cloud_tokens", 0) for r in valid),
+            "total_cost_usd": sum(r.get("cost_usd", 0) for r in valid),
+            "mean_boundary_bytes": sum(r.get("boundary_bytes", 0) for r in valid) / max(len(valid), 1),
+            "canary_leakage_rate": sum(r.get("canary_leakage", 0) for r in valid) / max(len(valid), 1),
+            "total_retries": sum(r.get("retries", 0) for r in valid),
+        }
+        print(f"\n{name}: F1={summary[name]['mean_f1']:.3f} cloud_tokens={summary[name]['total_cloud_tokens']}")
+
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w") as f:
+        json.dump({"summary": summary, "per_example": results}, f, indent=2)
+    print(f"\nWrote {output_path}")
+
+    # Cost projection for full run
+    full_n = data_cfg.get("full_size", 150)
+    pilot_n = len(examples)
+    if pilot_n > 0:
+        print(f"\n--- Full run projection (N={full_n}) ---")
+        for name, s in summary.items():
+            projected_cost = s["total_cost_usd"] / pilot_n * full_n
+            print(f"  {name}: ~${projected_cost:.2f} cloud API cost")
+
+
+if __name__ == "__main__":
+    main()

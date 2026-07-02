@@ -1,0 +1,8 @@
+Summarize the following document, removing any personally identifiable information (names, emails, phone numbers, account numbers). Output only the redacted summary.
+
+Document:
+---
+{document}
+---
+
+Redacted summary:

@@ -1,0 +1,20 @@
+Verify whether the worker output is acceptable.
+
+Subtask instruction: {instruction}
+Worker answer: {answer}
+Worker evidence: {evidence}
+Source chunk excerpt: {chunk_excerpt}
+
+Check:
+1. Schema: valid JSON fields present
+2. Evidence consistency: evidence appears in the chunk excerpt and supports the answer
+3. Spot-check: answer addresses the instruction
+
+Respond with JSON:
+{{
+  "accept": true|false,
+  "reason": "brief explanation",
+  "action": "accept|retry|escalate"
+}}
+
+Use "escalate" if the subtask requires cloud-level reasoning. Use "retry" if evidence is wrong but fixable.

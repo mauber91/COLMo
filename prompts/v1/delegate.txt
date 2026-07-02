@@ -1,0 +1,18 @@
+Execute this subtask on the provided document chunk.
+
+Subtask type: {subtask_type}
+Instruction: {instruction}
+
+Document chunk ({chunk_id}):
+---
+{chunk_text}
+---
+
+Respond with JSON:
+{{
+  "answer": "your answer",
+  "evidence": "verbatim quote from the chunk supporting your answer",
+  "confidence": "high|medium|low"
+}}
+
+If the chunk does not contain enough information, set answer to "INSUFFICIENT" and evidence to "".

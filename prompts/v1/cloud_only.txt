@@ -1,0 +1,10 @@
+Read the following private document and answer the question. The full document is provided below.
+
+Question: {question}
+
+Document:
+---
+{document}
+---
+
+Answer concisely.
