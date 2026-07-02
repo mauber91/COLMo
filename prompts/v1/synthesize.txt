@@ -1,0 +1,14 @@
+Synthesize a final answer from verified subtask outputs.
+
+Original question: {question}
+
+Verified subtask results:
+{verified_results}
+
+Respond with JSON:
+{{
+  "answer": "concise final answer",
+  "citations": ["chunk_id references used"]
+}}
+
+Be faithful to the verified evidence. Do not add information not present in the subtask results.

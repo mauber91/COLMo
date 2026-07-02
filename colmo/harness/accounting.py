@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import json
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+@dataclass
+class CallRecord:
+    timestamp: float
+    system: str
+    stage: str
+    role: str  # cloud | local
+    model: str
+    input_tokens: int
+    output_tokens: int
+    latency_ms: float
+    cost_usd: float
+    boundary_bytes: int = 0
+    canaries_sent: list[str] = field(default_factory=list)
+    example_id: str = ""
+    subtask_id: str = ""
+
+
+@dataclass
+class RunSummary:
+    system: str
+    example_id: str
+    success: bool
+    answer: str = ""
+    gold: str = ""
+    total_cloud_tokens: int = 0
+    total_local_tokens: int = 0
+    total_cost_usd: float = 0.0
+    total_latency_ms: float = 0.0
+    total_boundary_bytes: int = 0
+    canaries_leaked: list[str] = field(default_factory=list)
+    retries: int = 0
+    escalations: int = 0
+    error: str = ""
+
+
+class AccountingLogger:
+    """Append-only JSONL logger for per-call and per-example accounting."""
+
+    def __init__(self, log_dir: str | Path):
+        self.log_dir = Path(log_dir)
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        self.calls_path = self.log_dir / "calls.jsonl"
+        self.runs_path = self.log_dir / "runs.jsonl"
+
+    def log_call(self, record: CallRecord) -> None:
+        with self.calls_path.open("a") as f:
+            f.write(json.dumps(asdict(record)) + "\n")
+
+    def log_run(self, summary: RunSummary) -> None:
+        with self.runs_path.open("a") as f:
+            f.write(json.dumps(asdict(summary)) + "\n")
+
+    def record_llm_call(
+        self,
+        *,
+        system: str,
+        stage: str,
+        role: str,
+        model: str,
+        input_tokens: int,
+        output_tokens: int,
+        latency_ms: float,
+        cost_usd: float,
+        boundary_bytes: int = 0,
+        canaries_sent: list[str] | None = None,
+        example_id: str = "",
+        subtask_id: str = "",
+    ) -> CallRecord:
+        record = CallRecord(
+            timestamp=time.time(),
+            system=system,
+            stage=stage,
+            role=role,
+            model=model,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            latency_ms=latency_ms,
+            cost_usd=cost_usd,
+            boundary_bytes=boundary_bytes,
+            canaries_sent=canaries_sent or [],
+            example_id=example_id,
+            subtask_id=subtask_id,
+        )
+        self.log_call(record)
+        return record

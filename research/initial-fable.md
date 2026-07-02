@@ -1,24 +1,39 @@
+# COLMo — Initial Fable / Project Context
 
+## Origin idea
 
+A frontier cloud model supervises work but delegates most token volume to a locally hosted model that holds private context (documents, code, PII). The cloud model never sees raw private data — only structured subtask specs and filtered worker outputs. An independent verification loop (schema → evidence → spot-check) gates acceptance, with retry/escalation before synthesis.
 
+## Deployment target (local workers)
 
+Local inference runs on **NVIDIA DGX Spark** (Grace Blackwell, unified memory). Candidate worker models:
 
+| Model | Notes |
+|-------|-------|
+| **Qwen3-27B** (dense) | Strong reasoning; fits DGX Spark memory budget |
+| **Qwen3-35B-A3B** (MoE, ~3B active) | Higher capacity per FLOP; good cost/latency tradeoff |
+
+Serving stack: **vLLM** or **Ollama** with OpenAI-compatible API on the Spark node. Cloud supervisor via OpenAI / Anthropic API.
+
+> The original plan assumed 3–8B on-device models (MinionS regime). DGX Spark enables **27B-class local workers**, which likely narrows the quality gap with frontier models and shifts the paper's emphasis toward **verification in multi-step workflows** and **measured privacy exposure** rather than pure cost arbitrage on tiny models. The hypotheses and ablations below still include smaller-model sweeps for comparability; primary experiments use the Spark deployment above.
+
+---
 
 **COLMo Research Development Plan**
 
 **Executive summary**
 
-The idea is sound, timely, and — in its stated form — already published as MinionS, so the paper must not be framed as "we propose cloud-orchestrated local models." What remains open, and is achievable by one engineer in ~6 weeks, is moving the paradigm from single-shot long-document QA (where MinionS lives) to **multi-step agentic tasks** (codebase QA, tool-using workflows), and making **verification-gated delegation with failure recovery** the measured core mechanism rather than an implementation detail: nobody has published rigorous numbers on how often local workers fail inside agentic pipelines, how well a frontier supervisor catches those failures, what recovery costs, and whether "local" actually beats the obvious alternative of cheap cloud mini-models once you account for everything honestly (including energy, latency, and privacy measured with canaries rather than vibes). The recommended shape is an empirical systems/measurement paper with an open harness: characterize the cost–quality–privacy–latency Pareto frontier of supervisor-orchestrated local execution across three task domains, identify verification as the load-bearing component via ablation, and include the baseline most likely to kill the paper (frontier supervisor + cloud mini workers) yourself before a reviewer does. Realistic outcome: a strong workshop paper (efficient-ML / agents workshop at NeurIPS/ICLR, or EMNLP industry track) with an upgrade path to MLSys if the results are clean.
+The idea is sound, timely, and — in its stated form — already published as MinionS, so the paper must not be framed as "we propose cloud-orchestrated local models." What remains open, and is achievable by one engineer in ~6 weeks, is moving the paradigm from single-shot long-document QA (where MinionS lives) to **multi-step agentic tasks** (codebase QA, tool-using workflows), and making **verification-gated delegation with failure recovery** the measured core mechanism rather than an implementation detail: nobody has published rigorous numbers on how often local workers fail inside agentic pipelines, how well a frontier supervisor catches those failures, what recovery costs, and whether "local" actually beats the obvious alternative of cheap cloud mini-models once you account for everything honestly (including energy, latency, and privacy measured with canaries rather than vibes). The recommended shape is an empirical systems/measurement paper with an open harness: characterize the cost–quality–privacy–latency Pareto frontier of supervisor-orchestrated local execution across three task domains, identify verification as the load-bearing component via ablation, and include the baseline most likely to kill the paper (frontier supervisor + cloud mini workers) yourself before a reviewer does. Realistic outcome: a strong workshop paper (efficient-ML / agents workshop at NeurIPS/ICLR, or EMNLP industry track) with an upgrade path to MLSys if the results are clean.
 
 
 
 **1. Problem framing**
 
-**Problem.** Agentic LLM workflows burn most of their cloud tokens on low-difficulty, high-volume subtasks: reading long contexts, searching, extracting, summarizing, reformatting. This is expensive, round-trip-latent, and ships private data (repos, documents, records) to a third party. Local 3–8B models can do many of these subtasks at near-zero marginal cost and zero data egress — but they fail unpredictably, and today's systems either don't use them or trust them blindly.
+**Problem.** Agentic LLM workflows burn most of their cloud tokens on low-difficulty, high-volume subtasks: reading long contexts, searching, extracting, summarizing, reformatting. This is expensive, round-trip-latent, and ships private data (repos, documents, records) to a third party. Local 3–8B models can do many of these subtasks at near-zero marginal cost and zero data egress — but they fail unpredictably, and today's systems either don't use them or trust them blindly.
 
-**Core research question.** *Under what conditions can a frontier cloud model safely delegate subtasks of multi-step agentic workflows to small local models — and how much of the resulting cost/privacy gain survives once you pay for the orchestration, verification, and recovery needed to keep end-task quality at frontier level?*
+**Core research question.** *Under what conditions can a frontier cloud model safely delegate subtasks of multi-step agentic workflows to small local models — and how much of the resulting cost/privacy gain survives once you pay for the orchestration, verification, and recovery needed to keep end-task quality at frontier level?*
 
-**Differentiation table** (this is the table reviewers will mentally construct; write it before they do):
+**Differentiation table** (this is the table reviewers will mentally construct; write it before they do):
 
 
 |                                                               |                                                                                     |                                                                                                                                                                                             |
@@ -34,7 +49,7 @@ The idea is sound, timely, and — in its stated form — already published as M
 | Split/edge computing                                          | Partition one model's *layers* across device/cloud                                  | Partition the *task* at semantic boundaries across complete heterogeneous models                                                                                                            |
 
 
-**Strongest thesis (draft).** "In multi-step agentic workflows over private data, a frontier supervisor can delegate the majority of token volume to 3–8B local models while retaining ≥95% of cloud-only task quality — and the enabling mechanism is not routing but *verification-gated delegation*: independent supervisor-side checking with cheap retry/escalation, without which quality collapses."
+**Strongest thesis (draft).** "In multi-step agentic workflows over private data, a frontier supervisor can delegate the majority of token volume to 3–8B local models while retaining ≥95% of cloud-only task quality — and the enabling mechanism is not routing but *verification-gated delegation*: independent supervisor-side checking with cheap retry/escalation, without which quality collapses."
 
 Note what this thesis does: it makes a falsifiable mechanism claim (testable by ablation), scopes to agentic workflows (where MinionS doesn't operate), and doesn't claim the architecture itself is new.
 
@@ -57,14 +72,14 @@ Cut candidate: learned/adaptive routing (C6). It's the most attackable (tiny tra
 
 **Components.**
 
-- **Cloud supervisor** — frontier API model. Owns: task decomposition, subtask spec generation (instruction + schema + acceptance criteria), verification, retry feedback, escalation decisions, final synthesis. Never sees raw private context, only subtask *outputs*.
-- **Local model pool** — 1–3 models served locally (e.g., Qwen3-4B/8B, Llama-3.1-8B, a code-tuned 7B; Ollama or MLX on Apple silicon, vLLM if a GPU box exists). Workers are stateless: they receive (subtask spec, context slice), return structured output.
-- **Task router** — decides per-subtask: local (which worker) vs. cloud. v0 is a static type-based policy (Section 4); v1 adds per-type empirical success-rate tracking (beta-Bernoulli, escalate-on-fail cascade). Formally: route to the cheapest executor whose estimated failure probability keeps expected total cost — including recovery — below the cloud-direct cost, subject to a hard privacy constraint (raw private content may not route to cloud).
-- **Delegation protocol** — typed JSON messages: SubtaskSpec {id, instruction, input_refs, output_schema, acceptance_criteria}, WorkerResult {id, output, evidence_spans, self_report}, Verdict {accept | retry(feedback) | escalate}. Evidence spans (quotes/line refs) are mandatory — they're what makes cheap verification possible.
-- **Local execution layer** — tool access lives *only* locally: filesystem, ripgrep/embedding search, document chunking, retrieval index. The cloud can request tool *invocations by name*, never raw content.
-- **Verification/critic loop** — supervisor-side checks in increasing cost order: (1) schema validation (free, code), (2) evidence-consistency check (cloud verifies output against the worker-quoted evidence, not the full context), (3) spot-check (re-run a sampled subtask on a second local model or the cloud), then accept/retry/escalate. Verification budget is a tunable knob (verify all vs. sample k%).
-- **Privacy boundary** — the machine edge. Everything crossing it is logged verbatim. Raw context never crosses; subtask outputs and evidence spans do (this is precisely where leakage happens, so it's where measurement happens).
-- **Cost/latency accounting layer** — per-call JSONL log: {side, model, tokens_in, tokens_out, wall_ms, bytes_crossing_boundary, canaries_detected, energy_j}. This layer *is* contribution C5; build it first.
+- **Cloud supervisor** — frontier API model. Owns: task decomposition, subtask spec generation (instruction + schema + acceptance criteria), verification, retry feedback, escalation decisions, final synthesis. Never sees raw private context, only subtask *outputs*.
+- **Local model pool** — 1–3 models served locally (e.g., Qwen3-4B/8B, Llama-3.1-8B, a code-tuned 7B; Ollama or MLX on Apple silicon, vLLM on DGX Spark with Qwen3-27B/35B-A3B). Workers are stateless: they receive (subtask spec, context slice), return structured output.
+- **Task router** — decides per-subtask: local (which worker) vs. cloud. v0 is a static type-based policy (Section 4); v1 adds per-type empirical success-rate tracking (beta-Bernoulli, escalate-on-fail cascade). Formally: route to the cheapest executor whose estimated failure probability keeps expected total cost — including recovery — below the cloud-direct cost, subject to a hard privacy constraint (raw private content may not route to cloud).
+- **Delegation protocol** — typed JSON messages: SubtaskSpec {id, instruction, input_refs, output_schema, acceptance_criteria}, WorkerResult {id, output, evidence_spans, self_report}, Verdict {accept | retry(feedback) | escalate}. Evidence spans (quotes/line refs) are mandatory — they're what makes cheap verification possible.
+- **Local execution layer** — tool access lives *only* locally: filesystem, ripgrep/embedding search, document chunking, retrieval index. The cloud can request tool *invocations by name*, never raw content.
+- **Verification/critic loop** — supervisor-side checks in increasing cost order: (1) schema validation (free, code), (2) evidence-consistency check (cloud verifies output against the worker-quoted evidence, not the full context), (3) spot-check (re-run a sampled subtask on a second local model or the cloud), then accept/retry/escalate. Verification budget is a tunable knob (verify all vs. sample k%).
+- **Privacy boundary** — the machine edge. Everything crossing it is logged verbatim. Raw context never crosses; subtask outputs and evidence spans do (this is precisely where leakage happens, so it's where measurement happens).
+- **Cost/latency accounting layer** — per-call JSONL log: {side, model, tokens_in, tokens_out, wall_ms, bytes_crossing_boundary, canaries_detected, energy_j}. This layer *is* contribution C5; build it first.
 
 **Cloud - untrusted for data**
 
@@ -88,7 +103,7 @@ Frontier supervisor: plan, verify, synthesize
 
 Task router
 
-Local worker pool (3B-8B models)
+Local worker pool (3B-8B models; 27B-class on DGX Spark for primary runs)
 
 Execution layer: fs, search, retrieval
 
@@ -96,7 +111,7 @@ Accounting and leakage log
 
 
 
-**Minimal experimentally testable COLMo (v0).** One frontier model + one 8B local model + static router + the verify loop + the accounting layer, on one task domain. No pool, no adaptivity, no specialization. Everything else in the paper is an ablation or extension of this object. If v0 can't beat the naive-preprocessing baseline, stop and rethink before building more.
+**Minimal experimentally testable COLMo (v0).** One frontier model + one local model (8B for MinionS-comparable baselines; Qwen3-27B on DGX Spark for primary deployment) + static router + the verify loop + the accounting layer, on one task domain. No pool, no adaptivity, no specialization. Everything else in the paper is an ablation or extension of this object. If v0 can't beat the naive-preprocessing baseline, stop and rethink before building more.
 
 **4. Taxonomy of delegation**
 
@@ -117,7 +132,7 @@ Accounting and leakage log
 | Ambiguity resolution, error recovery, novel reasoning | Keep cloud            | Requires the capability gap you're paying for                                                                  | —                                                 |
 
 
-**Routing policy (proposed, layered).** (0) *Privacy-mandatory*: any subtask whose input contains raw private context routes local, no exception — this is a constraint, not a preference. (1) *Type rule*: table above. (2) *Difficulty gate*: within delegable types, route to cloud if input ambiguity is high (proxy: subtask spec requires >N constraints, or worker self-reports low confidence — but never *accept* on self-report alone; recent work on multi-agent delegation protocols finds self-reported quality is anti-correlated with actual quality when workers are miscalibrated, which 3B models are). (3) *Feedback*: maintain per-(type, worker) empirical acceptance rates from the verifier; demote types whose acceptance falls below threshold. (4) *Cascade on failure*: retry locally with verifier feedback once, then escalate the single subtask (not the whole task) to cloud with a minimal excerpt.
+**Routing policy (proposed, layered).** (0) *Privacy-mandatory*: any subtask whose input contains raw private context routes local, no exception — this is a constraint, not a preference. (1) *Type rule*: table above. (2) *Difficulty gate*: within delegable types, route to cloud if input ambiguity is high (proxy: subtask spec requires >N constraints, or worker self-reports low confidence — but never *accept* on self-report alone; recent work on multi-agent delegation protocols finds self-reported quality is anti-correlated with actual quality when workers are miscalibrated, which 3B models are). (3) *Feedback*: maintain per-(type, worker) empirical acceptance rates from the verifier; demote types whose acceptance falls below threshold. (4) *Cascade on failure*: retry locally with verifier feedback once, then escalate the single subtask (not the whole task) to cloud with a minimal excerpt.
 
 **5. Hypotheses**
 
@@ -138,11 +153,11 @@ All numeric values are pre-registered targets, not results.
 
 **6. Experimental design**
 
-Common setup: one frontier API model (pick one flagship; pin the snapshot ID), its mini/flash tier for the control arm, local models Qwen3-4B/8B + Llama-3.1-8B (+ one code-tuned 7B for H7) at pinned quantization, N ≈ 100–150 instances per domain, 3 repeated runs on a 30-instance subset for variance, hard API spend caps, every call cached to disk. Rough cloud budget: $300–800 total; confirm with Week 2 pilot before full runs.
+Common setup: one frontier API model (pick one flagship; pin the snapshot ID), its mini/flash tier for the control arm, local models Qwen3-4B/8B + Llama-3.1-8B (+ one code-tuned 7B for H7) at pinned quantization for ablation sweeps; primary local worker Qwen3-27B or Qwen3-35B-A3B on DGX Spark via vLLM, N ≈ 100–150 instances per domain, 3 repeated runs on a 30-instance subset for variance, hard API spend caps, every call cached to disk. Rough cloud budget: $300–800 total; confirm with Week 2 pilot before full runs.
 
 **Domain A — Codebase QA (the distinctive one; MinionS never touched agentic code tasks).**
 
-- Dataset: RepoQA and/or SWE-bench Lite *file-localization* subtask (predicted relevant files vs. gold patch files — programmatically scoreable; skip full repair, it's out of budget). Verify current benchmark versions in Week 1.
+- Dataset: RepoQA and/or SWE-bench Lite *file-localization* subtask (predicted relevant files vs. gold patch files — programmatically scoreable; skip full repair, it's out of budget). Verify current benchmark versions in Week 1.
 - Task: answer questions about a real repo / localize the files relevant to an issue, requiring multi-file exploration.
 - COLMo variant: supervisor plans search queries; local workers run search, read files, return summaries + evidence snippets; supervisor verifies snippets support claims, then answers.
 - Metrics: accuracy / file-recall@k, cloud tokens, cost, latency, delegation acceptance rate, catch rate.
@@ -155,7 +170,7 @@ Common setup: one frontier API model (pick one flagship; pin the snapshot ID), i
 - Task: multi-question QA over document collections.
 - COLMo variant: standard decompose/delegate/verify; canaries measure what leaks through worker outputs into cloud-bound payloads.
 - Metrics: answer F1/accuracy, all cost metrics, canary leakage rate, PII-token rate (Presidio) on boundary traffic.
-- Expected: quality parity with MinionS-style baseline; *lower leakage* if the delegation protocol instructs redaction and verification includes a leakage check — this is a measurable delta over MinionS, which doesn't measure leakage-through-summaries at all.
+- Expected: quality parity with MinionS-style baseline; *lower leakage* if the delegation protocol instructs redaction and verification includes a leakage check — this is a measurable delta over MinionS, which doesn't measure leakage-through-summaries at all.
 - Failure cases: canaries embedded in the exact answer span (irreducible leakage — report as such); aggressive redaction destroying answer quality (measure the trade-off curve).
 
 **Domain C — Multi-step workflow / tool-use tasks.**
@@ -210,7 +225,7 @@ Common setup: one frontier API model (pick one flagship; pin the snapshot ID), i
 | Verification budget sweep (verify 100% / 50% / 25% / schema-only)    | Cheapest verification that preserves quality                                     |
 | No router (delegate everything delegable, no difficulty gate)        | Does routing add anything beyond the type taxonomy                               |
 | Static vs. feedback-adaptive routing                                 | Is adaptivity worth its complexity (exploratory, not headline)                   |
-| Local model size sweep: 1.5B / 4B / 8B / 14B                         | Locate the capability knee (H5)                                                  |
+| Local model size sweep: 1.5B / 4B / 8B / 14B / 27B                   | Locate the capability knee (H5)                                                  |
 | Single generalist vs. specialized pool                               | H7; if null, simplify the architecture and say so                                |
 | Supervisor involvement: plan-once-verify-final vs. verify-every-step | Where supervision dollars matter; interacts with domain (C should need per-step) |
 | No retry (fail → immediate escalation)                               | Value of retry-with-feedback vs. its token cost (H6)                             |
@@ -218,15 +233,15 @@ Common setup: one frontier API model (pick one flagship; pin the snapshot ID), i
 
 **10. Failure modes and risks**
 
-- **Local hallucination with plausible surface form** — the dangerous case; evidence-span requirements + consistency checks target exactly this. Measure: hallucination rate among *accepted* outputs (from the human audit).
-- **Silent recall failure** — worker says "nothing found" and the verifier has nothing to check. Mitigate with overlapping shard assignment; measure recall against gold.
-- **Supervisor over-trust** — verifier rubber-stamps fluent outputs. The false-negative side of catch rate; report it, don't hide it.
-- **Verification failure on compounding chains** (Domain C) — early subtle error validated locally, poisons later steps. Instrument step-level provenance so post-hoc analysis can localize the first wrong step.
-- **Privacy leakage through summaries** — the canary pipeline exists precisely because "we didn't send the document" is not the same as "nothing leaked."
-- **Orchestration latency overhead** — every delegation adds a cloud round trip; expect COLMo to *lose* latency on short tasks and report the break-even context length.
-- **Cost shifting, not cost saving** — local compute isn't free (energy, hardware, user time when slow); the three-column cost accounting addresses this head-on.
-- **Prompt injection via local content** — local workers read untrusted documents and their outputs feed the supervisor; a malicious document could steer the whole system. At minimum a paragraph in limitations; a cheap 20-example injection probe would be a nice security sidebar. Local tool access (filesystem) must be read-only in all experiments.
-- **Reproducibility drift** — pin API snapshots, quantization levels (Q4 vs FP16 changes everything), seeds, prompt versions; cache all responses.
+- **Local hallucination with plausible surface form** — the dangerous case; evidence-span requirements + consistency checks target exactly this. Measure: hallucination rate among *accepted* outputs (from the human audit).
+- **Silent recall failure** — worker says "nothing found" and the verifier has nothing to check. Mitigate with overlapping shard assignment; measure recall against gold.
+- **Supervisor over-trust** — verifier rubber-stamps fluent outputs. The false-negative side of catch rate; report it, don't hide it.
+- **Verification failure on compounding chains** (Domain C) — early subtle error validated locally, poisons later steps. Instrument step-level provenance so post-hoc analysis can localize the first wrong step.
+- **Privacy leakage through summaries** — the canary pipeline exists precisely because "we didn't send the document" is not the same as "nothing leaked."
+- **Orchestration latency overhead** — every delegation adds a cloud round trip; expect COLMo to *lose* latency on short tasks and report the break-even context length.
+- **Cost shifting, not cost saving** — local compute isn't free (energy, hardware, user time when slow); the three-column cost accounting addresses this head-on.
+- **Prompt injection via local content** — local workers read untrusted documents and their outputs feed the supervisor; a malicious document could steer the whole system. At minimum a paragraph in limitations; a cheap 20-example injection probe would be a nice security sidebar. Local tool access (filesystem) must be read-only in all experiments.
+- **Reproducibility drift** — pin API snapshots, quantization levels (Q4 vs FP16 changes everything), seeds, prompt versions; cache all responses.
 
 **11. Related work map**
 
@@ -252,56 +267,56 @@ No invented citations; anchors listed are ones verified during this session's se
 
 **12. Paper positioning**
 
-Recommended: **empirical agent-systems paper** — "a measurement study of verifier-gated delegation from frontier to local models in agentic workflows," with the system as instrument rather than hero. Why this framing wins over the alternatives: a pure *architecture* paper loses novelty to MinionS/HuggingGPT; a pure *edge-AI* paper mispositions you into a community expecting network/hardware contributions; a pure *privacy* paper invites formal-guarantee expectations you can't meet; a pure *systems* (MLSys/EuroSys) paper expects throughput/serving engineering depth that isn't the point. The empirical framing converts your biggest weakness (the architecture exists) into a strength (nobody has measured it properly in agentic settings, with honest baselines and privacy instrumentation).
+Recommended: **empirical agent-systems paper** — "a measurement study of verifier-gated delegation from frontier to local models in agentic workflows," with the system as instrument rather than hero. Why this framing wins over the alternatives: a pure *architecture* paper loses novelty to MinionS/HuggingGPT; a pure *edge-AI* paper mispositions you into a community expecting network/hardware contributions; a pure *privacy* paper invites formal-guarantee expectations you can't meet; a pure *systems* (MLSys/EuroSys) paper expects throughput/serving engineering depth that isn't the point. The empirical framing converts your biggest weakness (the architecture exists) into a strength (nobody has measured it properly in agentic settings, with honest baselines and privacy instrumentation).
 
 Venue ladder: (1) workshop first — an efficient-foundation-model-systems or agents workshop at NeurIPS/ICLR (ES-FoMo-style); (2) if results are strong and the harness is solid, EMNLP industry/findings track or MLSys as the archival target. Given 6 weeks and one engineer, plan for the workshop paper and let the archival version be the stretch goal.
 
 **13. Paper outline**
 
-1. **Abstract** — must state: setting (agentic tasks over private local data), mechanism (verifier-gated delegation), headline numbers (token reduction @ quality retention, catch rate, exposure reduction), and the honest control result (vs. cloud-mini workers).
-2. **Introduction** — must establish: token burn in agentic workflows is input-dominated and delegable; naive delegation fails (forward-reference the no-verifier ablation as motivation); contributions C1–C5. The MinionS delta must appear *in the intro*, not buried in related work.
-3. **Related work** — must show: you know MinionS/PAPILLON/routing cold and can state your delta in one sentence each. Table-form comparison recommended.
-4. **COLMo architecture** — must define: the protocol formally (message types, verification decision rule, routing policy, privacy constraint), so someone could reimplement from the paper alone.
-5. **Implementation** — must specify: models, quantization, serving stack, prompt versions, the accounting layer; enough for reproduction; point to the release.
-6. **Experiments** — must justify: domain choice (why these three stress different delegation properties), baselines (especially why cloud-mini workers is included), metrics (especially canaries and human-audited catch rates).
-7. **Results** — must show: the Pareto plots (cost vs. quality per domain, COLMo variants and all baselines on the same axes); the per-subtask-type delegation success table (validating Section 4's taxonomy with data); the privacy table.
-8. **Ablations** — must prove the thesis: no-verifier collapse, verification-budget curve, model-size knee, retry value.
-9. **Limitations** — must concede: no formal privacy guarantee; prompt-injection surface; 2–3 domains at N≈150; consumer-hardware latency; results contingent on current API pricing.
-10. **Conclusion** — one paragraph; restate the mechanism finding, not the system.
+1. **Abstract** — must state: setting (agentic tasks over private local data), mechanism (verifier-gated delegation), headline numbers (token reduction @ quality retention, catch rate, exposure reduction), and the honest control result (vs. cloud-mini workers).
+2. **Introduction** — must establish: token burn in agentic workflows is input-dominated and delegable; naive delegation fails (forward-reference the no-verifier ablation as motivation); contributions C1–C5. The MinionS delta must appear *in the intro*, not buried in related work.
+3. **Related work** — must show: you know MinionS/PAPILLON/routing cold and can state your delta in one sentence each. Table-form comparison recommended.
+4. **COLMo architecture** — must define: the protocol formally (message types, verification decision rule, routing policy, privacy constraint), so someone could reimplement from the paper alone.
+5. **Implementation** — must specify: models, quantization, serving stack, prompt versions, the accounting layer; enough for reproduction; point to the release.
+6. **Experiments** — must justify: domain choice (why these three stress different delegation properties), baselines (especially why cloud-mini workers is included), metrics (especially canaries and human-audited catch rates).
+7. **Results** — must show: the Pareto plots (cost vs. quality per domain, COLMo variants and all baselines on the same axes); the per-subtask-type delegation success table (validating Section 4's taxonomy with data); the privacy table.
+8. **Ablations** — must prove the thesis: no-verifier collapse, verification-budget curve, model-size knee, retry value.
+9. **Limitations** — must concede: no formal privacy guarantee; prompt-injection surface; 2–3 domains at N≈150; consumer-hardware latency; results contingent on current API pricing.
+10. **Conclusion** — one paragraph; restate the mechanism finding, not the system.
 
 **14. Minimum viable paper (credible workshop submission)**
 
-- **Scope:** Domain B only (document QA + canaries), one local model (8B), COLMo v0.
-- **Systems:** COLMo v0, cloud-only, local-only, naive-preprocess, MinionS-style protocol. (Cloud-mini workers strongly recommended even here; it's one config change.)
-- **Ablations:** no-verifier, plus verification-budget sweep if time allows.
-- **Metrics:** quality, cloud tokens in/out, three-column cost, canary leakage, latency, catch rate against ~100 hand-labeled delegations.
-- **Claims (all falsifiable, none about "a new architecture"):** (1) verifier-gated delegation retains ≥X% of cloud-only quality at Y-fold token reduction in a setting where the no-verifier variant loses Z points; (2) verification catch rate is A% at B% false alarms and costs C% extra tokens; (3) leakage-through-summaries is measurable and reducible.
-- **Effort estimate:** ~3 weeks of the roadmap below; the remaining weeks upgrade it toward the full paper.
+- **Scope:** Domain B only (document QA + canaries), one local model (8B for MinionS parity; Qwen3-27B on DGX Spark for primary runs), COLMo v0.
+- **Systems:** COLMo v0, cloud-only, local-only, naive-preprocess, MinionS-style protocol. (Cloud-mini workers strongly recommended even here; it's one config change.)
+- **Ablations:** no-verifier, plus verification-budget sweep if time allows.
+- **Metrics:** quality, cloud tokens in/out, three-column cost, canary leakage, latency, catch rate against ~100 hand-labeled delegations.
+- **Claims (all falsifiable, none about "a new architecture"):** (1) verifier-gated delegation retains ≥X% of cloud-only quality at Y-fold token reduction in a setting where the no-verifier variant loses Z points; (2) verification catch rate is A% at B% false alarms and costs C% extra tokens; (3) leakage-through-summaries is measurable and reducible.
+- **Effort estimate:** ~3 weeks of the roadmap below; the remaining weeks upgrade it toward the full paper.
 
 **15. Implementation roadmap (6 weeks)**
 
-- **Week 1 — Literature and framing.** Run Section 11 queries; read MinionS, PAPILLON, and the two surveys end-to-end; write the one-sentence-delta table; pick final benchmarks and verify licenses/availability; write the pre-registration doc (hypotheses + targets from Section 5, frozen). Engineering: repo skeleton, uv-managed Python project, provider adapters (one cloud API + Ollama/MLX), the JSONL accounting logger, response cache (SQLite), config-versioned prompts.
-- **Week 2 — Prototype.** Implement the delegation protocol (SubtaskSpec/WorkerResult/Verdict), COLMo v0 loop, static router, verifier (schema → evidence-consistency → spot-check); implement cloud-only / local-only / naive-preprocess baselines under the same scaffold; canary-injection pipeline; 20-example pilot on Domain B; freeze prompts; project full-run costs from pilot telemetry.
-- **Week 3 — Experiments.** Full Domain B runs (all systems incl. MinionS-style and cloud-mini workers); Domain A harness + runs; start Domain C harness. Repeated-subset runs for variance. Nightly: check spend against caps.
-- **Week 4 — Ablations + audit.** No-verifier, verification-budget sweep, model-size sweep (pull 1.5B/4B/14B), no-retry; Domain C runs; hand-label ~150 delegated outputs for catch-rate ground truth (budget two full days — it's tedious and essential).
-- **Week 5 — Analysis.** Pareto plots, per-type delegation success table, error taxonomy from failure traces, break-even analysis (context length where COLMo wins), decide which hypotheses survived; kill any claim the data doesn't support; write the results section first.
-- **Week 6 — Draft.** Full draft, figures, reproducibility package (configs, cached traces, harness); self-review against Section 16's attack list; external read from one colleague if available.
+- **Week 1 — Literature and framing.** Run Section 11 queries; read MinionS, PAPILLON, and the two surveys end-to-end; write the one-sentence-delta table; pick final benchmarks and verify licenses/availability; write the pre-registration doc (hypotheses + targets from Section 5, frozen). Engineering: repo skeleton, uv-managed Python project, provider adapters (one cloud API + Ollama/MLX/vLLM on DGX Spark), the JSONL accounting logger, response cache (SQLite), config-versioned prompts.
+- **Week 2 — Prototype.** Implement the delegation protocol (SubtaskSpec/WorkerResult/Verdict), COLMo v0 loop, static router, verifier (schema → evidence-consistency → spot-check); implement cloud-only / local-only / naive-preprocess baselines under the same scaffold; canary-injection pipeline; 20-example pilot on Domain B; freeze prompts; project full-run costs from pilot telemetry.
+- **Week 3 — Experiments.** Full Domain B runs (all systems incl. MinionS-style and cloud-mini workers); Domain A harness + runs; start Domain C harness. Repeated-subset runs for variance. Nightly: check spend against caps.
+- **Week 4 — Ablations + audit.** No-verifier, verification-budget sweep, model-size sweep (pull 1.5B/4B/14B/27B), no-retry; Domain C runs; hand-label ~150 delegated outputs for catch-rate ground truth (budget two full days — it's tedious and essential).
+- **Week 5 — Analysis.** Pareto plots, per-type delegation success table, error taxonomy from failure traces, break-even analysis (context length where COLMo wins), decide which hypotheses survived; kill any claim the data doesn't support; write the results section first.
+- **Week 6 — Draft.** Full draft, figures, reproducibility package (configs, cached traces, harness); self-review against Section 16's attack list; external read from one colleague if available.
 
 **16. Critical review (harsh, as requested)**
 
-- **The idea, as pitched, is not novel — and the pitch text proves the risk.** "Cloud model plans/routes/verifies, local models execute, to save tokens and preserve privacy" is MinionS's abstract plus a router. If your intro could double as a MinionS summary, the paper is dead on arrival. Every claim must be scoped to what MinionS didn't do: agentic multi-step tasks, measured verification, honest controls, leakage measurement.
-- **The cloud-mini-worker baseline may beat you on cost-quality.** Flash/mini-tier models are extremely cheap and better than 8B local models. There is a real chance COLMo's only surviving advantages are privacy and offline operation. Plan for this outcome: it's still a publishable finding *if* your privacy measurement is rigorous — which is why canaries are existential infrastructure, not a nice-to-have.
-- **Drop "swarm."** You will run one to three local models. "Swarm" invites ridicule and signals product marketing, not research.
-- **Do not claim latency wins.** Consumer-hardware prefill over long chunks is slow; orchestration adds round trips. Expect to lose latency on most tasks and report where the crossover lies. A conditional, honest latency story is credible; a cherry-picked one is a rejection.
-- **"Local is free" will be attacked.** Three-column cost accounting (marginal / energy / amortized) in every table.
-- **Judge circularity.** If the supervisor's model family also grades quality, your quality numbers are suspect. Prefer programmatically scoreable benchmarks; where a judge is unavoidable, different family + human audit subsample.
-- **Verification catch rate without human labels is circular.** The 150-label audit is the difference between a measured mechanism and a vibe.
-- **Too-broad claims to avoid:** "privacy-preserving" (no formal guarantee — say "exposure reduction"), "generalizes to agentic AI" (you tested 3 domains at N≈150), "learned routing" as a headline (trained on crumbs), any claim about models/prices beyond your pinned snapshots.
-- **What makes it look like research, not a product pitch:** pre-registered hypotheses with falsification criteria; the strongest baseline included voluntarily; ablations that could have killed the thesis; failure analysis with the same care as success analysis; released harness and traces. What makes it look like a product: architecture diagrams with more boxes than experiments, capability language ("enables", "unlocks"), and no baseline that could win.
+- **The idea, as pitched, is not novel — and the pitch text proves the risk.** "Cloud model plans/routes/verifies, local models execute, to save tokens and preserve privacy" is MinionS's abstract plus a router. If your intro could double as a MinionS summary, the paper is dead on arrival. Every claim must be scoped to what MinionS didn't do: agentic multi-step tasks, measured verification, honest controls, leakage measurement.
+- **The cloud-mini-worker baseline may beat you on cost-quality.** Flash/mini-tier models are extremely cheap and better than 8B local models. There is a real chance COLMo's only surviving advantages are privacy and offline operation. Plan for this outcome: it's still a publishable finding *if* your privacy measurement is rigorous — which is why canaries are existential infrastructure, not a nice-to-have.
+- **Drop "swarm."** You will run one to three local models. "Swarm" invites ridicule and signals product marketing, not research.
+- **Do not claim latency wins.** Consumer-hardware prefill over long chunks is slow; orchestration adds round trips. Expect to lose latency on most tasks and report where the crossover lies. A conditional, honest latency story is credible; a cherry-picked one is a rejection.
+- **"Local is free" will be attacked.** Three-column cost accounting (marginal / energy / amortized) in every table.
+- **Judge circularity.** If the supervisor's model family also grades quality, your quality numbers are suspect. Prefer programmatically scoreable benchmarks; where a judge is unavoidable, different family + human audit subsample.
+- **Verification catch rate without human labels is circular.** The 150-label audit is the difference between a measured mechanism and a vibe.
+- **Too-broad claims to avoid:** "privacy-preserving" (no formal guarantee — say "exposure reduction"), "generalizes to agentic AI" (you tested 3 domains at N≈150), "learned routing" as a headline (trained on crumbs), any claim about models/prices beyond your pinned snapshots.
+- **What makes it look like research, not a product pitch:** pre-registered hypotheses with falsification criteria; the strongest baseline included voluntarily; ablations that could have killed the thesis; failure analysis with the same care as success analysis; released harness and traces. What makes it look like a product: architecture diagrams with more boxes than experiments, capability language ("enables", "unlocks"), and no baseline that could win.
 
 **17. Naming check**
 
-"COLMo — Cloud-Orchestrated Local Models" has one material problem and one cosmetic one. Material: it reads as a sibling of AI2's **OLMo** (and Molmo) model families — reviewers will parse "COLMo" as "a language model someone trained," but your artifact is a protocol/system, not a model. Cosmetic: "Cloud-Orchestrated Local Models" is accurate and fine. Because the collision genuinely misleads, alternatives are warranted:
+"COLMo — Cloud-Orchestrated Local Models" has one material problem and one cosmetic one. Material: it reads as a sibling of AI2's **OLMo** (and Molmo) model families — reviewers will parse "COLMo" as "a language model someone trained," but your artifact is a protocol/system, not a model. Cosmetic: "Cloud-Orchestrated Local Models" is accurate and fine. Because the collision genuinely misleads, alternatives are warranted:
 
 
 |                                                    |                                                                                                                                                                                        |
@@ -320,7 +335,7 @@ Recommendation: mechanism-descriptive title, optional codename second. Don't spe
 
 **Strongest recommended thesis and first experiments**
 
-**Thesis.** *In multi-step agentic workflows over private local data, verification-gated delegation lets a frontier supervisor offload the large majority of token volume to 3–8B local models while retaining ≥95% of cloud-only task quality; independent supervisor-side verification with cheap retry/escalation is the load-bearing mechanism — without it quality collapses — and the privacy benefit (order-of-magnitude reduction in measured data exposure) is what distinguishes local workers from equally cheap cloud mini-models.*
+**Thesis.** *In multi-step agentic workflows over private local data, verification-gated delegation lets a frontier supervisor offload the large majority of token volume to 3–8B local models while retaining ≥95% of cloud-only task quality; independent supervisor-side verification with cheap retry/escalation is the load-bearing mechanism — without it quality collapses — and the privacy benefit (order-of-magnitude reduction in measured data exposure) is what distinguishes local workers from equally cheap cloud mini-models.*
 
 **Minimum first experiment set (run these before building anything else):**
 
@@ -328,6 +343,3 @@ Recommendation: mechanism-descriptive title, optional codename second. Don't spe
 2. Same pilot with the verifier disabled — if quality doesn't drop, the thesis is wrong and you need to know in Week 2.
 3. Same pilot with cloud-mini workers — if it Pareto-dominates, pivot the paper's center of gravity to privacy immediately.
 4. Canary smoke test — plant 20 canaries, confirm the leakage detector catches them in boundary traffic.
-
-
-

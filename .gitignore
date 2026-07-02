@@ -1,0 +1,23 @@
+# Build artifacts
+*.egg-info/
+dist/
+build/
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+
+# Cache and results
+.cache/
+results/
+data/domain_b/
+
+# IDE
+.idea/
+.vscode/
+
+# Secrets
+.env
+configs/local.yaml
