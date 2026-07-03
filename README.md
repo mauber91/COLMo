@@ -1,6 +1,6 @@
 # COLMo
 
-**Cloud-Offloaded Local Model Orchestration** — empirical study of verifier-gated delegation from a frontier cloud supervisor to locally hosted workers.
+**Cloud Orchestrated Local Models** — empirical study of verifier-gated delegation from a frontier cloud supervisor to locally hosted workers.
 
 ## Overview
 

@@ -1,3 +1,3 @@
-"""COLMo — Cloud-Offloaded Local Model Orchestration."""
+"""COLMo — Cloud Orchestrated Local Models."""
 
 __version__ = "0.1.0"

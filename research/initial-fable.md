@@ -316,7 +316,7 @@ Venue ladder: (1) workshop first — an efficient-foundation-model-systems or ag
 
 **17. Naming check**
 
-"COLMo — Cloud-Orchestrated Local Models" has one material problem and one cosmetic one. Material: it reads as a sibling of AI2's **OLMo** (and Molmo) model families — reviewers will parse "COLMo" as "a language model someone trained," but your artifact is a protocol/system, not a model. Cosmetic: "Cloud-Orchestrated Local Models" is accurate and fine. Because the collision genuinely misleads, alternatives are warranted:
+"COLMo — Cloud Orchestrated Local Models" has one material problem and one cosmetic one. Material: it reads as a sibling of AI2's **OLMo** (and Molmo) model families — reviewers will parse "COLMo" as "a language model someone trained," but your artifact is a protocol/system, not a model. Cosmetic: "Cloud Orchestrated Local Models" is accurate and fine. Because the collision genuinely misleads, alternatives are warranted:
 
 
 |                                                    |                                                                                                                                                                                        |

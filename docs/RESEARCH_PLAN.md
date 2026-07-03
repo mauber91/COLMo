@@ -1,6 +1,6 @@
 # COLMo Research Plan
 
-**COLMo** — *Cloud-Offloaded Local Model Orchestration* (working title)
+**COLMo** — *Cloud Orchestrated Local Models*
 
 An empirical measurement study of verifier-gated delegation from a frontier cloud supervisor to locally hosted workers, positioned against MinionS and PAPILLON.
 
@@ -250,7 +250,7 @@ See `docs/RELATED_WORK.md` for full one-sentence-delta table.
 
 ## 16. Naming
 
-- **COLMo** — Cloud-Offloaded Local Model Orchestration (working title)
+- **COLMo** — Cloud Orchestrated Local Models
 - Avoid "secure" or "private" in system name — measure privacy, don't claim it
 - Paper title candidate: *"Does Verification Matter? An Empirical Study of Gated Local–Cloud Delegation"*
 
