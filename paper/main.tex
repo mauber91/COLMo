@@ -1,0 +1,79 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{natbib}
+
+\title{Does Verification Matter? An Empirical Study of Gated Local--Cloud Delegation}
+\author{Anonymous}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Context-heavy LLM workloads are dominated by token-expensive \emph{reading} over private corpora, not by high-level reasoning.
+Prior cloud--local decomposition systems such as MinionS report large cloud cost reductions with modest quality loss, while privacy-oriented pipelines such as PAPILLON gate single-turn API access but do not characterize multi-step delegation over long documents.
+We present \textbf{COLMo} (\textbf{C}loud \textbf{O}rchestrated \textbf{L}ocal \textbf{Mo}dels), a minimal verifier-gated architecture in which a frontier cloud supervisor decomposes tasks, routes subtasks, and synthesizes answers while locally hosted workers execute token-heavy operations over private context at near-zero marginal cost.
+COLMo adds an explicit verification loop---schema validation, evidence-consistency checks, and cloud spot-checks on filtered evidence---before aggregation, together with per-step privacy-boundary accounting via injected canaries.
+We conduct a pre-registered empirical study across document QA, code localization, and multi-step tool workflows, comparing COLMo against cloud-only, local-only, naive preprocessing, MinionS-style decomposition without verification, and a voluntary \emph{cloud-mini-workers} control that uses cheap cloud models as subtask executors.
+Our primary questions are whether supervised local execution achieves at least $3\times$ lower cloud token cost while retaining at least 95\% of cloud-only quality, whether verification is load-bearing for safe offloading, and whether local workers reduce canary leakage when cloud mini-models are competitive on the cost--quality Pareto frontier.
+We release code, versioned prompts, and frozen experiment configs to support reproducibility.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:introduction}
+
+% Context-heavy LLM work is token-expensive; cloud-orchestrated local execution is published
+% (MinionS) but not characterized with verification and privacy measurement on harder workflows.
+
+\section{Related Work}
+\label{sec:related-work}
+
+% MinionS, PAPILLON, cascades, agent verification.
+
+\section{Problem Formulation}
+\label{sec:problem}
+
+% Verifier-gated delegation; privacy boundary definition.
+
+\section{COLMo v0}
+\label{sec:colmo}
+
+% Minimal system (not claiming novelty of decomposition).
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+% DGX Spark, Qwen3-27B/35B-A3B, domains, baselines, metrics.
+
+\section{Results}
+\label{sec:results}
+
+% Cost--quality--privacy Pareto; ablations.
+
+\section{Analysis}
+\label{sec:analysis}
+
+% Error taxonomy; when verification matters; catch-rate.
+
+\section{Limitations}
+\label{sec:limitations}
+
+% Single machine, English only, static router, simulated PII canaries.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+% Supervised local execution cuts cloud spend; verification makes offloading safe;
+% privacy is the local-worker advantage when cloud-mini is competitive on cost--quality.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
