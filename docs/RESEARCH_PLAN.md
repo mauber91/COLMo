@@ -2,20 +2,24 @@
 
 **COLMo** — *Cloud Orchestrated Local Models*
 
-An empirical measurement study of verifier-gated delegation from a frontier cloud supervisor to locally hosted workers, positioned against MinionS and PAPILLON.
+An empirical study of **cloud-orchestrated local execution**: a frontier cloud model handles planning and supervision (low token volume); locally hosted workers do token-heavy processing over private corpora (high token volume, near-zero marginal cost). We measure whether this split cuts cloud spend without sacrificing quality — and what role verification and privacy play in making it work.
 
 ---
 
 ## 1. Positioning decision (the load-bearing call)
 
-The naive idea is already published:
+### The economic thesis
+
+Cloud APIs charge per token. On context-heavy tasks (long documents, codebases, tool workflows), the dominant cost is **reading** — not reasoning. COLMo's bet: let the cloud model do the **complex, low-volume** work (decompose, route, verify, synthesize) and push **token-heavy execution** to local models that already hold the private data.
+
+This is not a new decomposition idea — it is already published:
 
 - **MinionS** (Narayan et al., ICML 2025): cloud decomposes → local executes in parallel on chunks → cloud aggregates. Reports **5.7×** cloud cost reduction at **97.9%** of remote-only quality. No independent verification gate; trust is implicit in decomposition quality.
 - **PAPILLON** (Li et al., NAACL 2025): single-turn privacy-conscious delegation via DSPy-optimized prompt rewriting. **85.5%** quality retention, **7.5%** PII leakage on PUPA. Does not address multi-step agentic workflows.
 
-**Our frame:** an empirical measurement study of **verifier-gated delegation in multi-step agentic workflows** (codebase QA, doc QA over private corpora, tool workflows) — not a new architecture claim.
+**Our frame:** an empirical measurement study of whether **supervised local execution** achieves the MinionS cost savings on harder multi-step workflows — and whether **verification** is what makes aggressive offloading safe at scale. Not a new architecture claim; a cost–quality–privacy characterization.
 
-**Killer control (included voluntarily):** frontier supervisor + cheap **cloud mini-workers** (e.g. GPT-4o-mini). If this control wins on cost–quality, the paper's center of gravity shifts to **privacy** (canary-measured exposure reduction) as the reason to prefer local workers.
+**Killer control (included voluntarily):** frontier supervisor + cheap **cloud mini-workers** (e.g. GPT-4o-mini) doing the same subtasks. If mini-tier cloud models win on cost–quality, the economic argument for local workers weakens and **privacy** (canary-measured exposure reduction) becomes the surviving reason to prefer local.
 
 **Venue targets:** efficient-ML or agents workshop first; EMNLP Industry or MLSys as stretch.
 
@@ -23,7 +27,9 @@ The naive idea is already published:
 
 ## 2. Thesis
 
-Verification-gated delegation lets a frontier supervisor offload most token volume to locally hosted models while retaining ≥95% of cloud-only task quality. Independent verification with retry/escalation is the load-bearing mechanism. Measured privacy-exposure reduction (canary leakage rate) is what distinguishes local workers from cloud mini-models when cost–quality is comparable.
+**Cloud thinks; local reads.** A frontier supervisor offloads most token volume to locally hosted workers while retaining ≥95% of cloud-only task quality and ≥3× reduction in cloud token cost. The cloud model plans, routes, verifies, and synthesizes; local models execute subtasks over private context at near-zero marginal cost.
+
+**Verification** is the mechanism that makes aggressive offloading safe — not the primary motivation. Independent checks (schema → evidence-consistency → spot-check → retry/escalate) catch local worker errors before they compound. **Privacy** (canary leakage rate) is what distinguishes local workers from cloud mini-models when the cost–quality Pareto is comparable.
 
 ### Local model regime (DGX Spark)
 
@@ -39,7 +45,7 @@ Original MinionS experiments used 3–8B on-device models. This project targets 
 
 | ID | Question |
 |----|----------|
-| RQ1 | Does verifier-gated delegation match ≥95% of cloud-only quality at materially lower cloud token cost? |
+| RQ1 | Does cloud-orchestrated local execution match ≥95% of cloud-only quality at ≥3× lower cloud token cost? |
 | RQ2 | Is the verifier loop load-bearing (no-verifier ablation drops quality or increases errors)? |
 | RQ3 | Do local workers reduce canary leakage vs cloud-mini-workers at comparable quality? |
 | RQ4 | Which verification stages (schema, evidence-consistency, spot-check) contribute most to catch-rate? |
@@ -224,7 +230,7 @@ See `docs/RELATED_WORK.md` for full one-sentence-delta table.
 
 ## 14. Paper outline
 
-1. **Introduction** — local–cloud collaboration is published; verification and privacy measurement are not.
+1. **Introduction** — context-heavy LLM work is token-expensive; cloud-orchestrated local execution is published (MinionS) but not characterized with verification and privacy measurement on harder workflows.
 2. **Related work** — MinionS, PAPILLON, cascades, agent verification.
 3. **Problem formulation** — verifier-gated delegation; privacy boundary definition.
 4. **COLMo v0** — minimal system (not claiming novelty of decomposition).
@@ -232,7 +238,7 @@ See `docs/RELATED_WORK.md` for full one-sentence-delta table.
 6. **Results** — cost–quality–privacy Pareto; ablations.
 7. **Analysis** — error taxonomy; when verification matters; catch-rate.
 8. **Limitations** — single machine, English only, static router, simulated PII canaries.
-9. **Conclusion** — verification is load-bearing; privacy is the local-worker advantage when cloud-mini is competitive.
+9. **Conclusion** — supervised local execution cuts cloud spend; verification makes offloading safe; privacy is the local-worker advantage when cloud-mini is competitive on cost–quality.
 
 ---
 

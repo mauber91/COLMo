@@ -1,10 +1,26 @@
 # COLMo
 
-**Cloud Orchestrated Local Models** — empirical study of verifier-gated delegation from a frontier cloud supervisor to locally hosted workers.
+**Cloud Orchestrated Local Models** — save cloud API spend by splitting work: the frontier model plans and supervises; local models do the token-heavy reading.
 
 ## Overview
 
-COLMo measures whether an independent verification loop (schema → evidence → spot-check → retry/escalate) lets a cloud frontier model offload work to local models without sacrificing quality, and whether local workers reduce privacy exposure compared to cloud mini-models.
+COLMo is a **cost-arbitrage architecture**. Cloud models are strong at planning and judgment but expensive per token. Local models on your own hardware are weaker but cheap at marginal cost — and they can hold private documents without sending them to an API.
+
+The split:
+
+| Tier | Role | Token volume |
+|------|------|--------------|
+| **Cloud supervisor** | Decompose tasks, route subtasks, verify outputs, synthesize the final answer | Low |
+| **Local workers** | Read document chunks, extract spans, summarize, compare — the heavy lifting | High |
+
+The cloud model never ingests the full private corpus — only subtask specs and filtered worker outputs. That is where the savings come from: **most tokens stay local; the API bill stays small.**
+
+This repo empirically tests whether that split works:
+
+1. **Cost** — does COLMo cut cloud tokens by ≥3× vs cloud-only on long-document QA?
+2. **Quality** — does it retain ≥95% of cloud-only answer quality?
+3. **Safety** — does a cloud verification loop (schema → evidence → spot-check → retry) make offloading reliable, or does quality collapse?
+4. **Privacy** — when cheap cloud mini-workers match on cost–quality, do local workers leak less private data (canary-measured)?
 
 **Local deployment:** NVIDIA DGX Spark serving **qwen36-ultimate** (vLLM, OpenAI-compatible API) over Tailscale.
 
