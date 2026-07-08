@@ -26,6 +26,7 @@ class CloudAdapter:
         cache: ResponseCache | None = None,
         dry_run: bool = False,
         max_tokens: int | None = None,
+        timeout_seconds: float = 120.0,
     ):
         self.model = model
         self.api_key = os.environ.get(api_key_env, "")
@@ -35,6 +36,7 @@ class CloudAdapter:
         self.cache = cache
         self.dry_run = dry_run
         self.max_tokens = max_tokens
+        self.timeout_seconds = timeout_seconds
         self.role = "cloud"
 
     def complete(
@@ -85,7 +87,7 @@ class CloudAdapter:
             payload["max_tokens"] = self.max_tokens
 
         start = time.perf_counter()
-        with httpx.Client(timeout=120.0) as client:
+        with httpx.Client(timeout=self.timeout_seconds) as client:
             r = client.post(f"{self.base_url}/chat/completions", headers=headers, json=payload)
             r.raise_for_status()
             data = r.json()

@@ -14,6 +14,7 @@ class LocalAdapter(CloudAdapter):
         cache=None,
         dry_run: bool = False,
         max_tokens: int | None = None,
+        timeout_seconds: float = 120.0,
     ):
         super().__init__(
             model=model,
@@ -24,6 +25,7 @@ class LocalAdapter(CloudAdapter):
             cache=cache,
             dry_run=dry_run,
             max_tokens=max_tokens,
+            timeout_seconds=timeout_seconds,
         )
         self.role = "local"
 

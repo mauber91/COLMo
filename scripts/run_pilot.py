@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--config", default="configs/default.yaml")
     parser.add_argument("--dry-run", action="store_true", help="Mock LLM responses")
     parser.add_argument("--systems", nargs="*", default=SYSTEMS)
+    parser.add_argument("--limit", type=int, default=None, help="Max examples to run (default: pilot_size)")
     parser.add_argument("--output", default="results/pilot_summary.json")
     args = parser.parse_args()
 
@@ -42,6 +43,8 @@ def main():
         canary_rate=data_cfg.get("canary_rate", 0.3),
         seed=exp.get("seed", 42),
     )
+    if args.limit is not None:
+        examples = examples[: args.limit]
     print(f"Loaded {len(examples)} examples ({sum(1 for e in examples if e.canaries)} with canaries)")
 
     systems = build_systems(config, dry_run=args.dry_run)
@@ -50,33 +53,36 @@ def main():
     for system_name in args.systems:
         system = systems[system_name]
         print(f"\n=== Running {system_name} ===")
-        for ex in examples:
+        for i, ex in enumerate(examples, 1):
             try:
                 out = system.run(ex)
-                results[system_name].append(
-                    {
-                        "example_id": ex.id,
-                        "answer": out.answer,
-                        "gold": ex.gold_answer,
-                        "f1": token_f1(out.answer, ex.gold_answer),
-                        "em": exact_match(out.answer, ex.gold_answer),
-                        "cloud_tokens": out.cloud_tokens,
-                        "local_tokens": out.local_tokens,
-                        "cost_usd": out.cost_usd,
-                        "latency_ms": out.latency_ms,
-                        "boundary_bytes": out.boundary_bytes,
-                        "canaries_leaked": out.canaries_leaked,
-                        "canary_leakage": canary_leakage_rate(out.canaries_leaked, ex.canaries),
-                        "retries": out.retries,
-                        "escalations": out.escalations,
-                        "error": out.error,
-                    }
+                row = {
+                    "example_id": ex.id,
+                    "answer": out.answer,
+                    "gold": ex.gold_answer,
+                    "f1": token_f1(out.answer, ex.gold_answer),
+                    "em": exact_match(out.answer, ex.gold_answer),
+                    "cloud_tokens": out.cloud_tokens,
+                    "local_tokens": out.local_tokens,
+                    "cost_usd": out.cost_usd,
+                    "latency_ms": out.latency_ms,
+                    "boundary_bytes": out.boundary_bytes,
+                    "canaries_leaked": out.canaries_leaked,
+                    "canary_leakage": canary_leakage_rate(out.canaries_leaked, ex.canaries),
+                    "retries": out.retries,
+                    "escalations": out.escalations,
+                    "error": out.error,
+                }
+                results[system_name].append(row)
+                print(
+                    f"  [{i}/{len(examples)}] {ex.id[:20]}... "
+                    f"F1={row['f1']:.3f} cloud_tok={row['cloud_tokens']} local_tok={row['local_tokens']}"
                 )
             except Exception as e:
                 results[system_name].append(
                     {"example_id": ex.id, "error": str(e), "f1": 0.0, "em": 0.0}
                 )
-                print(f"  ERROR {ex.id}: {e}")
+                print(f"  [{i}/{len(examples)}] ERROR {ex.id}: {e}")
 
     # Aggregate
     summary = {}
