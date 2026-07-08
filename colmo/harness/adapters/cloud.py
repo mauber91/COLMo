@@ -25,6 +25,7 @@ class CloudAdapter:
         output_cost_per_1m: float = 0.0,
         cache: ResponseCache | None = None,
         dry_run: bool = False,
+        max_tokens: int | None = None,
     ):
         self.model = model
         self.api_key = os.environ.get(api_key_env, "")
@@ -33,6 +34,7 @@ class CloudAdapter:
         self.output_cost_per_1m = output_cost_per_1m
         self.cache = cache
         self.dry_run = dry_run
+        self.max_tokens = max_tokens
         self.role = "cloud"
 
     def complete(
@@ -79,6 +81,8 @@ class CloudAdapter:
         }
         if response_format:
             payload["response_format"] = response_format
+        if self.max_tokens is not None:
+            payload["max_tokens"] = self.max_tokens
 
         start = time.perf_counter()
         with httpx.Client(timeout=120.0) as client:
@@ -87,10 +91,14 @@ class CloudAdapter:
             data = r.json()
         latency_ms = (time.perf_counter() - start) * 1000
 
-        choice = data["choices"][0]["message"]["content"]
+        message = data["choices"][0]["message"]
+        content = message.get("content")
+        if not content and message.get("reasoning"):
+            # Reasoning models (e.g. Qwen on vLLM) may exhaust budget in the thinking trace.
+            content = message["reasoning"]
         usage = data.get("usage", {})
         return LLMResponse(
-            content=choice or "",
+            content=(content or "").strip(),
             input_tokens=usage.get("prompt_tokens", 0),
             output_tokens=usage.get("completion_tokens", 0),
             latency_ms=latency_ms,

@@ -25,6 +25,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
 def build_adapters(config: dict[str, Any], dry_run: bool = False):
     exp = config["experiment"]
     cache = ResponseCache(exp["cache_path"]) if exp.get("cache_path") else None
+    default_max_tokens = exp.get("max_tokens")
 
     cloud_cfg = config["cloud"]
     cloud = CloudAdapter(
@@ -35,6 +36,7 @@ def build_adapters(config: dict[str, Any], dry_run: bool = False):
         output_cost_per_1m=cloud_cfg.get("output_cost_per_1m", 0),
         cache=cache,
         dry_run=dry_run,
+        max_tokens=cloud_cfg.get("max_tokens", default_max_tokens),
     )
 
     local_cfg = config["local"]
@@ -44,6 +46,7 @@ def build_adapters(config: dict[str, Any], dry_run: bool = False):
         api_key_env=local_cfg.get("api_key_env", "LOCAL_API_KEY"),
         cache=cache,
         dry_run=dry_run,
+        max_tokens=local_cfg.get("max_tokens", default_max_tokens),
     )
 
     mini_cfg = config.get("cloud_mini", cloud_cfg)
@@ -55,6 +58,7 @@ def build_adapters(config: dict[str, Any], dry_run: bool = False):
         output_cost_per_1m=mini_cfg.get("output_cost_per_1m", 0),
         cache=cache,
         dry_run=dry_run,
+        max_tokens=mini_cfg.get("max_tokens", default_max_tokens),
     )
 
     return cloud, local, cloud_mini

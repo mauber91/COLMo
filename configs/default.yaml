@@ -7,14 +7,15 @@ cloud:
   input_cost_per_1m: 2.50
   output_cost_per_1m: 10.00
 
-# Local worker on DGX Spark (OpenAI-compatible endpoint)
+# Local worker on DGX Spark (OpenAI-compatible endpoint, e.g. vLLM over Tailscale)
 local:
   provider: openai_compatible
-  model: Qwen3-27B-Instruct
-  base_url: http://dgx-spark.local:8000/v1   # vLLM or Ollama
-  api_key_env: LOCAL_API_KEY                  # often "EMPTY" for vLLM
+  model: qwen36-ultimate          # curl http://<spark-ip>:8000/v1/models
+  base_url: http://100.82.97.34:8000/v1
+  api_key_env: LOCAL_API_KEY      # often "EMPTY" for vLLM
   input_cost_per_1m: 0.0
   output_cost_per_1m: 0.0
+  max_tokens: 8192                # reasoning models need headroom
 
 # Cloud-mini control baseline
 cloud_mini:
@@ -30,6 +31,7 @@ experiment:
   temperature: 0.0
   max_retries: 2
   max_spot_checks: 1
+  max_tokens: 4096
   timeout_seconds: 600
   prompt_version: v1
   cache_path: .cache/responses.sqlite

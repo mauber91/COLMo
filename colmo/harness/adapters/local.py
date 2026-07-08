@@ -13,6 +13,7 @@ class LocalAdapter(CloudAdapter):
         api_key_env: str = "LOCAL_API_KEY",
         cache=None,
         dry_run: bool = False,
+        max_tokens: int | None = None,
     ):
         super().__init__(
             model=model,
@@ -22,6 +23,7 @@ class LocalAdapter(CloudAdapter):
             output_cost_per_1m=0.0,
             cache=cache,
             dry_run=dry_run,
+            max_tokens=max_tokens,
         )
         self.role = "local"
 

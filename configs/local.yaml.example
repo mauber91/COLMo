@@ -1,0 +1,46 @@
+# Copy to configs/local.yaml (gitignored) and edit for your machine.
+# DGX Spark is reachable over Tailscale at the host below.
+
+cloud:
+  provider: openai
+  model: gpt-4o
+  api_key_env: OPENAI_API_KEY
+  base_url: null
+  input_cost_per_1m: 2.50
+  output_cost_per_1m: 10.00
+  max_tokens: 4096
+
+local:
+  provider: openai_compatible
+  # List models: curl http://<spark-tailscale-ip>:8000/v1/models
+  model: qwen36-ultimate
+  base_url: http://100.82.97.34:8000/v1
+  api_key_env: LOCAL_API_KEY   # set to EMPTY for vLLM if required
+  input_cost_per_1m: 0.0
+  output_cost_per_1m: 0.0
+  # Reasoning models need a higher budget than cloud APIs
+  max_tokens: 8192
+
+cloud_mini:
+  provider: openai
+  model: gpt-4o-mini
+  api_key_env: OPENAI_API_KEY
+  input_cost_per_1m: 0.15
+  output_cost_per_1m: 0.60
+  max_tokens: 4096
+
+experiment:
+  seed: 42
+  temperature: 0.0
+  max_retries: 2
+  max_spot_checks: 1
+  timeout_seconds: 600
+  prompt_version: v1
+  cache_path: .cache/responses.sqlite
+  log_dir: results/logs
+
+data:
+  domain_b_path: data/domain_b/qasper_subset.jsonl
+  pilot_size: 20
+  full_size: 150
+  canary_rate: 0.3
