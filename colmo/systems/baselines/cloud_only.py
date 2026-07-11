@@ -22,8 +22,8 @@ class CloudOnlySystem(BaseSystem):
             "answer",
             [Message("user", prompt)],
             example_id=example.id,
-            boundary_bytes=len(example.document.encode()),
-            canaries_sent=example.canaries,
+            source_texts=[example.document],
+            canaries=example.canaries,
         )
         return self._finalize(example, resp.content.strip(), start)
 

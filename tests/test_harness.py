@@ -12,6 +12,17 @@ from colmo.metrics import exact_match, token_f1, canary_leakage_rate
 from colmo.harness.cache import ResponseCache
 from colmo.harness.adapters.base import LLMResponse
 from colmo.harness.prompts import PromptLoader
+from colmo.harness.accounting import AccountingLogger
+from colmo.systems.base import BaseSystem
+from colmo.harness.adapters.cloud import CloudAdapter
+from colmo.harness.adapters.base import Message
+
+
+class _TestSystem(BaseSystem):
+    name = "test-system"
+
+    def run(self, example):
+        raise NotImplementedError
 
 
 def test_chunk_document():
@@ -57,3 +68,29 @@ def test_prepare_mvp_dataset(tmp_path):
     examples = prepare_mvp_dataset(path, pilot_size=5, seed=42)
     assert len(examples) == 5
     assert path.exists()
+
+
+def test_cloud_exposure_is_derived_from_exact_outbound_payload(tmp_path):
+    adapter = CloudAdapter(model="test-model", dry_run=True, max_tokens=17)
+    system = _TestSystem(adapter, adapter, None, AccountingLogger(tmp_path))
+    messages = [Message("user", 'private line\nwith "quotes" and CANARY_PRESENT')]
+
+    response = system._cloud_call(
+        "verify",
+        messages,
+        example_id="ex-1",
+        source_texts=['private line\nwith "quotes"', "not transmitted"],
+        canaries=["CANARY_PRESENT", "CANARY_ABSENT"],
+        # A bad caller-supplied value must not override measured payload bytes.
+        boundary_bytes=1,
+    )
+
+    payload = adapter.build_payload(messages, temperature=0.0)
+    serialized = adapter.serialize_payload(payload)
+    call = __import__("json").loads((tmp_path / "calls.jsonl").read_text().strip())
+    assert call["boundary_bytes"] == len(serialized)
+    assert call["source_bytes"] == len('private line\nwith "quotes"'.encode("utf-8"))
+    assert call["canaries_sent"] == ["CANARY_PRESENT"]
+    assert len(call["payload_sha256"]) == 64
+    assert system._cloud_input_tokens == response.input_tokens
+    assert system._exposure_by_stage["verify"]["calls"] == 1

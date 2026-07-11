@@ -76,19 +76,14 @@ class CloudAdapter:
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
-        payload: dict[str, Any] = {
-            "model": self.model,
-            "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "temperature": temperature,
-        }
-        if response_format:
-            payload["response_format"] = response_format
-        if self.max_tokens is not None:
-            payload["max_tokens"] = self.max_tokens
+        payload = self.build_payload(messages, temperature, response_format)
+        serialized_payload = self.serialize_payload(payload)
 
         start = time.perf_counter()
         with httpx.Client(timeout=self.timeout_seconds) as client:
-            r = client.post(f"{self.base_url}/chat/completions", headers=headers, json=payload)
+            r = client.post(
+                f"{self.base_url}/chat/completions", headers=headers, content=serialized_payload
+            )
             r.raise_for_status()
             data = r.json()
         latency_ms = (time.perf_counter() - start) * 1000
@@ -107,6 +102,31 @@ class CloudAdapter:
             model=self.model,
             raw=data,
         )
+
+    def build_payload(
+        self,
+        messages: list[Message],
+        temperature: float = 0.0,
+        response_format: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """Build the exact JSON body sent to the OpenAI-compatible endpoint."""
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": m.role, "content": m.content} for m in messages],
+            "temperature": temperature,
+        }
+        if response_format:
+            payload["response_format"] = response_format
+        if self.max_tokens is not None:
+            payload["max_tokens"] = self.max_tokens
+        return payload
+
+    @staticmethod
+    def serialize_payload(payload: dict[str, Any]) -> bytes:
+        """Serialize a request deterministically so accounting matches transmitted bytes."""
+        return json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode("utf-8")
 
     def _mock_response(self, messages: list[Message]) -> LLMResponse:
         last = messages[-1].content[:200]

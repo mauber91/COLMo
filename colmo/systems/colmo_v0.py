@@ -32,7 +32,11 @@ class COLMoV0System(BaseSystem):
             chunk_titles=chunk_titles,
         )
         decomp = self._cloud_call(
-            "decompose", [Message("user", decompose_prompt)], example_id=example.id
+            "decompose",
+            [Message("user", decompose_prompt)],
+            example_id=example.id,
+            source_texts=[chunk_titles],
+            canaries=example.canaries,
         )
         try:
             subtasks = self._parse_json(decomp.content).get("subtasks", [])
@@ -54,8 +58,7 @@ class COLMoV0System(BaseSystem):
             output = ""
             for attempt in range(self.max_retries + 1):
                 output = self._delegate_subtask(st, chunk, example)
-                accept, action, boundary = self._verify_subtask(st, output, chunk, example)
-                self._boundary_bytes += boundary
+                accept, action, _ = self._verify_subtask(st, output, chunk, example)
 
                 if accept:
                     accepted = True
@@ -120,16 +123,13 @@ class COLMoV0System(BaseSystem):
             evidence=evidence,
             chunk_excerpt=excerpt,
         )
-        boundary, leaked = self._track_boundary(
-            f"{answer}\n{evidence}", example.canaries
-        )
         verify_resp = self._cloud_call(
             "verify",
             [Message("user", verify_prompt)],
             example_id=example.id,
             subtask_id=st["id"],
-            boundary_bytes=boundary,
-            canaries_sent=example.canaries,
+            source_texts=[answer, evidence, excerpt],
+            canaries=example.canaries,
         )
 
         try:
@@ -141,7 +141,7 @@ class COLMoV0System(BaseSystem):
             accept = evidence.lower() in chunk["text"].lower() if evidence else False
             action = "accept" if accept else "retry"
 
-        return accept, action, boundary
+        return accept, action, 0
 
     def _escalate_subtask(self, st: dict, chunk: dict, example) -> str:
         """Cloud handles subtask directly on filtered excerpt (escalation)."""
@@ -157,8 +157,8 @@ class COLMoV0System(BaseSystem):
             [Message("user", prompt)],
             example_id=example.id,
             subtask_id=st["id"],
-            boundary_bytes=len(chunk["text"][:2000].encode()),
-            canaries_sent=example.canaries,
+            source_texts=[chunk["text"][:2000]],
+            canaries=example.canaries,
         )
         return resp.content
 
@@ -172,7 +172,11 @@ class COLMoV0System(BaseSystem):
             verified_results=results_text,
         )
         synth = self._cloud_call(
-            "synthesize", [Message("user", synth_prompt)], example_id=example.id
+            "synthesize",
+            [Message("user", synth_prompt)],
+            example_id=example.id,
+            source_texts=[results_text],
+            canaries=example.canaries,
         )
         try:
             return self._parse_json(synth.content).get("answer", synth.content)

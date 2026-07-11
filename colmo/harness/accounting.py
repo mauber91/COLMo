@@ -4,7 +4,6 @@ import json
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any
 
 
 @dataclass
@@ -19,6 +18,8 @@ class CallRecord:
     latency_ms: float
     cost_usd: float
     boundary_bytes: int = 0
+    source_bytes: int = 0
+    payload_sha256: str = ""
     canaries_sent: list[str] = field(default_factory=list)
     example_id: str = ""
     subtask_id: str = ""
@@ -32,10 +33,14 @@ class RunSummary:
     answer: str = ""
     gold: str = ""
     total_cloud_tokens: int = 0
+    total_cloud_input_tokens: int = 0
     total_local_tokens: int = 0
     total_cost_usd: float = 0.0
     total_latency_ms: float = 0.0
     total_boundary_bytes: int = 0
+    total_source_bytes: int = 0
+    exposure_by_stage: dict[str, dict[str, int]] = field(default_factory=dict)
+    canaries_exposed: list[str] = field(default_factory=list)
     canaries_leaked: list[str] = field(default_factory=list)
     retries: int = 0
     escalations: int = 0
@@ -71,6 +76,8 @@ class AccountingLogger:
         latency_ms: float,
         cost_usd: float,
         boundary_bytes: int = 0,
+        source_bytes: int = 0,
+        payload_sha256: str = "",
         canaries_sent: list[str] | None = None,
         example_id: str = "",
         subtask_id: str = "",
@@ -86,6 +93,8 @@ class AccountingLogger:
             latency_ms=latency_ms,
             cost_usd=cost_usd,
             boundary_bytes=boundary_bytes,
+            source_bytes=source_bytes,
+            payload_sha256=payload_sha256,
             canaries_sent=canaries_sent or [],
             example_id=example_id,
             subtask_id=subtask_id,

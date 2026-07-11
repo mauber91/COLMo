@@ -67,9 +67,11 @@ research/               # Project context notes
 
 ## Documentation
 
+- [CONTEXT.md](CONTEXT.md) — **start here for LLM agents** (project state, done, next)
 - [Research plan](docs/RESEARCH_PLAN.md) — full 17-section plan
 - [Related work](docs/RELATED_WORK.md) — one-sentence-delta table
 - [Pre-registration](docs/PRE_REGISTRATION.md) — frozen hypotheses
+- [Pre-registration amendments](docs/PRE_REGISTRATION_AMENDMENTS.md) — dated corrections
 - [Initial context](research/initial-fable.md) — DGX Spark deployment notes
 
 ## Systems implemented

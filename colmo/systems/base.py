@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -14,10 +15,14 @@ from colmo.harness.adapters.base import Message
 class SystemResult:
     answer: str
     cloud_tokens: int = 0
+    cloud_input_tokens: int = 0
     local_tokens: int = 0
     cost_usd: float = 0.0
     latency_ms: float = 0.0
     boundary_bytes: int = 0
+    source_bytes: int = 0
+    exposure_by_stage: dict[str, dict[str, int]] = field(default_factory=dict)
+    canaries_exposed: list[str] = field(default_factory=list)
     canaries_leaked: list[str] = field(default_factory=list)
     retries: int = 0
     escalations: int = 0
@@ -34,9 +39,12 @@ class BaseSystem(ABC):
         self.logger = logger
         self.temperature = temperature
         self._cloud_tokens = 0
+        self._cloud_input_tokens = 0
         self._local_tokens = 0
         self._cost_usd = 0.0
         self._boundary_bytes = 0
+        self._source_bytes = 0
+        self._exposure_by_stage: dict[str, dict[str, int]] = {}
         self._canaries_leaked: list[str] = []
 
     @abstractmethod
@@ -44,17 +52,42 @@ class BaseSystem(ABC):
         ...
 
     def _cloud_call(self, stage: str, messages: list[Message], example_id: str = "", **kwargs):
-        boundary = kwargs.pop("boundary_bytes", 0)
-        canaries = kwargs.pop("canaries_sent", [])
+        adapter = kwargs.pop("adapter", self.cloud)
+        source_texts = kwargs.pop("source_texts", [])
+        candidate_canaries = kwargs.pop("canaries", kwargs.pop("canaries_sent", []))
+        # Accepted temporarily for compatibility; exposure is always derived from the payload.
+        kwargs.pop("boundary_bytes", None)
         subtask_id = kwargs.pop("subtask_id", "")
-        resp = self.cloud.complete(messages, temperature=self.temperature, **kwargs)
-        cost = self.cloud.estimate_cost(resp)
-        leaked = detect_leakage(resp.content, canaries) if canaries else []
-        self._canaries_leaked.extend(leaked)
+        payload = adapter.build_payload(
+            messages,
+            temperature=self.temperature,
+            response_format=kwargs.get("response_format"),
+        )
+        serialized_bytes = adapter.serialize_payload(payload)
+        boundary = len(serialized_bytes)
+        payload_sha256 = hashlib.sha256(serialized_bytes).hexdigest()
+        message_text = "\n".join(message.content for message in messages)
+        canaries = detect_leakage(message_text, candidate_canaries)
+        # Count only source-derived strings actually present in this payload. Deduplicate within a call.
+        present_sources = {text for text in source_texts if text and text in message_text}
+        source_bytes = sum(len(text.encode("utf-8")) for text in present_sources)
+
+        resp = adapter.complete(messages, temperature=self.temperature, **kwargs)
+        cost = adapter.estimate_cost(resp)
+        self._canaries_leaked.extend(canaries)
 
         self._cloud_tokens += resp.total_tokens
+        self._cloud_input_tokens += resp.input_tokens
         self._cost_usd += cost
         self._boundary_bytes += boundary
+        self._source_bytes += source_bytes
+        stage_exposure = self._exposure_by_stage.setdefault(
+            stage, {"calls": 0, "input_tokens": 0, "boundary_bytes": 0, "source_bytes": 0}
+        )
+        stage_exposure["calls"] += 1
+        stage_exposure["input_tokens"] += resp.input_tokens
+        stage_exposure["boundary_bytes"] += boundary
+        stage_exposure["source_bytes"] += source_bytes
 
         self.logger.record_llm_call(
             system=self.name,
@@ -66,6 +99,8 @@ class BaseSystem(ABC):
             latency_ms=resp.latency_ms,
             cost_usd=cost,
             boundary_bytes=boundary,
+            source_bytes=source_bytes,
+            payload_sha256=payload_sha256,
             canaries_sent=canaries,
             example_id=example_id,
             subtask_id=subtask_id,
@@ -92,11 +127,6 @@ class BaseSystem(ABC):
         )
         return resp
 
-    def _track_boundary(self, text: str, canaries: list[str]) -> tuple[int, list[str]]:
-        leaked = detect_leakage(text, canaries)
-        self._canaries_leaked.extend(leaked)
-        return len(text.encode("utf-8")), leaked
-
     def _finalize(self, example: DocExample, answer: str, start: float, **kwargs) -> SystemResult:
         summary = RunSummary(
             system=self.name,
@@ -105,10 +135,14 @@ class BaseSystem(ABC):
             answer=answer,
             gold=example.gold_answer,
             total_cloud_tokens=self._cloud_tokens,
+            total_cloud_input_tokens=self._cloud_input_tokens,
             total_local_tokens=self._local_tokens,
             total_cost_usd=self._cost_usd,
             total_latency_ms=(time.perf_counter() - start) * 1000,
             total_boundary_bytes=self._boundary_bytes,
+            total_source_bytes=self._source_bytes,
+            exposure_by_stage=self._exposure_by_stage,
+            canaries_exposed=list(set(self._canaries_leaked)),
             canaries_leaked=list(set(self._canaries_leaked)),
             retries=kwargs.get("retries", 0),
             escalations=kwargs.get("escalations", 0),
@@ -118,10 +152,14 @@ class BaseSystem(ABC):
         return SystemResult(
             answer=answer,
             cloud_tokens=self._cloud_tokens,
+            cloud_input_tokens=self._cloud_input_tokens,
             local_tokens=self._local_tokens,
             cost_usd=self._cost_usd,
             latency_ms=summary.total_latency_ms,
             boundary_bytes=self._boundary_bytes,
+            source_bytes=self._source_bytes,
+            exposure_by_stage=self._exposure_by_stage,
+            canaries_exposed=summary.canaries_exposed,
             canaries_leaked=summary.canaries_leaked,
             retries=summary.retries,
             escalations=summary.escalations,
@@ -130,9 +168,12 @@ class BaseSystem(ABC):
 
     def _reset_counters(self):
         self._cloud_tokens = 0
+        self._cloud_input_tokens = 0
         self._local_tokens = 0
         self._cost_usd = 0.0
         self._boundary_bytes = 0
+        self._source_bytes = 0
+        self._exposure_by_stage = {}
         self._canaries_leaked = []
 
     def _parse_json(self, text: str) -> dict:

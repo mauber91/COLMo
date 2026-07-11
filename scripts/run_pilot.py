@@ -45,14 +45,14 @@ def main():
     )
     if args.limit is not None:
         examples = examples[: args.limit]
-    print(f"Loaded {len(examples)} examples ({sum(1 for e in examples if e.canaries)} with canaries)")
+    print(f"Loaded {len(examples)} examples ({sum(1 for e in examples if e.canaries)} with canaries)", flush=True)
 
     systems = build_systems(config, dry_run=args.dry_run)
     results: dict[str, list[dict]] = {s: [] for s in args.systems}
 
     for system_name in args.systems:
         system = systems[system_name]
-        print(f"\n=== Running {system_name} ===")
+        print(f"\n=== Running {system_name} ===", flush=True)
         for i, ex in enumerate(examples, 1):
             try:
                 out = system.run(ex)
@@ -63,12 +63,18 @@ def main():
                     "f1": token_f1(out.answer, ex.gold_answer),
                     "em": exact_match(out.answer, ex.gold_answer),
                     "cloud_tokens": out.cloud_tokens,
+                    "cloud_input_tokens": out.cloud_input_tokens,
                     "local_tokens": out.local_tokens,
                     "cost_usd": out.cost_usd,
                     "latency_ms": out.latency_ms,
                     "boundary_bytes": out.boundary_bytes,
+                    "source_bytes": out.source_bytes,
+                    "exposure_by_stage": out.exposure_by_stage,
+                    "canaries_exposed": out.canaries_exposed,
                     "canaries_leaked": out.canaries_leaked,
-                    "canary_leakage": canary_leakage_rate(out.canaries_leaked, ex.canaries),
+                    "canary_exposure": canary_leakage_rate(out.canaries_exposed, ex.canaries),
+                    # Backward-compatible alias for existing result consumers.
+                    "canary_leakage": canary_leakage_rate(out.canaries_exposed, ex.canaries),
                     "retries": out.retries,
                     "escalations": out.escalations,
                     "error": out.error,
@@ -76,13 +82,14 @@ def main():
                 results[system_name].append(row)
                 print(
                     f"  [{i}/{len(examples)}] {ex.id[:20]}... "
-                    f"F1={row['f1']:.3f} cloud_tok={row['cloud_tokens']} local_tok={row['local_tokens']}"
+                    f"F1={row['f1']:.3f} cloud_tok={row['cloud_tokens']} local_tok={row['local_tokens']}",
+                    flush=True,
                 )
             except Exception as e:
                 results[system_name].append(
                     {"example_id": ex.id, "error": str(e), "f1": 0.0, "em": 0.0}
                 )
-                print(f"  [{i}/{len(examples)}] ERROR {ex.id}: {e}")
+                print(f"  [{i}/{len(examples)}] ERROR {ex.id}: {e}", flush=True)
 
     # Aggregate
     summary = {}
@@ -93,8 +100,11 @@ def main():
             "mean_f1": sum(r["f1"] for r in valid) / max(len(valid), 1),
             "mean_em": sum(r["em"] for r in valid) / max(len(valid), 1),
             "total_cloud_tokens": sum(r.get("cloud_tokens", 0) for r in valid),
+            "total_cloud_input_tokens": sum(r.get("cloud_input_tokens", 0) for r in valid),
             "total_cost_usd": sum(r.get("cost_usd", 0) for r in valid),
             "mean_boundary_bytes": sum(r.get("boundary_bytes", 0) for r in valid) / max(len(valid), 1),
+            "mean_source_bytes": sum(r.get("source_bytes", 0) for r in valid) / max(len(valid), 1),
+            "canary_exposure_rate": sum(r.get("canary_exposure", 0) for r in valid) / max(len(valid), 1),
             "canary_leakage_rate": sum(r.get("canary_leakage", 0) for r in valid) / max(len(valid), 1),
             "total_retries": sum(r.get("retries", 0) for r in valid),
         }

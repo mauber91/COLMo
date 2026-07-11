@@ -19,7 +19,6 @@ class NaivePreprocessSystem(BaseSystem):
         )
 
         summary = local_resp.content
-        boundary, _ = self._track_boundary(summary, example.canaries)
         cloud_prompt = self.prompts.render(
             "cloud_only",
             question=example.question,
@@ -29,7 +28,7 @@ class NaivePreprocessSystem(BaseSystem):
             "answer",
             [Message("user", cloud_prompt)],
             example_id=example.id,
-            boundary_bytes=boundary,
-            canaries_sent=example.canaries,
+            source_texts=[summary],
+            canaries=example.canaries,
         )
         return self._finalize(example, cloud_resp.content.strip(), start)

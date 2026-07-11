@@ -27,7 +27,11 @@ class CloudMiniWorkersSystem(BaseSystem):
             chunk_titles=chunk_titles,
         )
         decomp = self._cloud_call(
-            "decompose", [Message("user", decompose_prompt)], example_id=example.id
+            "decompose",
+            [Message("user", decompose_prompt)],
+            example_id=example.id,
+            source_texts=[chunk_titles],
+            canaries=example.canaries,
         )
         subtasks = self._parse_json(decomp.content).get("subtasks", [])
 
@@ -44,26 +48,12 @@ class CloudMiniWorkersSystem(BaseSystem):
                 chunk_id=chunk["id"],
                 chunk_text=chunk["text"],
             )
-            mini_resp = self.cloud_mini.complete(
-                [Message("user", delegate_prompt)], temperature=self.temperature
-            )
-            self._cloud_tokens += mini_resp.total_tokens
-            cost = self.cloud_mini.estimate_cost(mini_resp)
-            self._cost_usd += cost
-            boundary, _ = self._track_boundary(chunk["text"], example.canaries)
-            self._boundary_bytes += boundary
-
-            self.logger.record_llm_call(
-                system=self.name,
-                stage="delegate-mini",
-                role="cloud",
-                model=mini_resp.model,
-                input_tokens=mini_resp.input_tokens,
-                output_tokens=mini_resp.output_tokens,
-                latency_ms=mini_resp.latency_ms,
-                cost_usd=cost,
-                boundary_bytes=boundary,
-                canaries_sent=example.canaries,
+            mini_resp = self._cloud_call(
+                "delegate-mini",
+                [Message("user", delegate_prompt)],
+                adapter=self.cloud_mini,
+                source_texts=[chunk["text"]],
+                canaries=example.canaries,
                 example_id=example.id,
                 subtask_id=st["id"],
             )
@@ -74,8 +64,13 @@ class CloudMiniWorkersSystem(BaseSystem):
             question=example.question,
             verified_results="\n".join(results),
         )
+        results_text = "\n".join(results)
         synth = self._cloud_call(
-            "synthesize", [Message("user", synth_prompt)], example_id=example.id
+            "synthesize",
+            [Message("user", synth_prompt)],
+            example_id=example.id,
+            source_texts=[results_text],
+            canaries=example.canaries,
         )
         try:
             answer = self._parse_json(synth.content).get("answer", synth.content)
