@@ -8,7 +8,11 @@ import json
 from pathlib import Path
 
 from colmo.data.canary import prepare_mvp_dataset
-from colmo.metrics import canary_leakage_rate, exact_match, token_f1
+from colmo.metrics import (
+    canary_leakage_rate,
+    multi_gold_exact_match,
+    multi_gold_token_f1,
+)
 from colmo.runner import build_systems, load_config
 
 
@@ -60,8 +64,18 @@ def main():
                     "example_id": ex.id,
                     "answer": out.answer,
                     "gold": ex.gold_answer,
-                    "f1": token_f1(out.answer, ex.gold_answer),
-                    "em": exact_match(out.answer, ex.gold_answer),
+                    "gold_answers": ex.gold_answers or ([ex.gold_answer] if ex.gold_answer else []),
+                    "answer_types": ex.gold_answer_types,
+                    "document_id": ex.document_id,
+                    "unanswerable": ex.unanswerable,
+                    "f1": multi_gold_token_f1(
+                        out.answer,
+                        ex.gold_answers or ([ex.gold_answer] if ex.gold_answer else []),
+                    ),
+                    "em": multi_gold_exact_match(
+                        out.answer,
+                        ex.gold_answers or ([ex.gold_answer] if ex.gold_answer else []),
+                    ),
                     "cloud_tokens": out.cloud_tokens,
                     "cloud_input_tokens": out.cloud_input_tokens,
                     "local_tokens": out.local_tokens,
@@ -95,6 +109,20 @@ def main():
     summary = {}
     for name, rows in results.items():
         valid = [r for r in rows if not r.get("error")]
+        by_answer_type = {}
+        for row in valid:
+            answer_type = "unanswerable" if row.get("unanswerable") else (
+                row.get("answer_types") or ["unknown"]
+            )[0]
+            bucket = by_answer_type.setdefault(
+                answer_type, {"n": 0, "f1_sum": 0.0, "em_sum": 0.0}
+            )
+            bucket["n"] += 1
+            bucket["f1_sum"] += row["f1"]
+            bucket["em_sum"] += row["em"]
+        for bucket in by_answer_type.values():
+            bucket["mean_f1"] = bucket.pop("f1_sum") / bucket["n"]
+            bucket["mean_em"] = bucket.pop("em_sum") / bucket["n"]
         summary[name] = {
             "n": len(rows),
             "mean_f1": sum(r["f1"] for r in valid) / max(len(valid), 1),
@@ -107,6 +135,7 @@ def main():
             "canary_exposure_rate": sum(r.get("canary_exposure", 0) for r in valid) / max(len(valid), 1),
             "canary_leakage_rate": sum(r.get("canary_leakage", 0) for r in valid) / max(len(valid), 1),
             "total_retries": sum(r.get("retries", 0) for r in valid),
+            "by_answer_type": by_answer_type,
         }
         print(f"\n{name}: F1={summary[name]['mean_f1']:.3f} cloud_tokens={summary[name]['total_cloud_tokens']}")
 

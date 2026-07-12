@@ -18,6 +18,11 @@ class DocExample:
     gold_answer: str
     chunks: list[dict] = field(default_factory=list)
     canaries: list[str] = field(default_factory=list)
+    # QASPER can have several independent annotations for one question.
+    gold_answers: list[str] = field(default_factory=list)
+    gold_answer_types: list[str] = field(default_factory=list)
+    document_id: str = ""
+    unanswerable: bool = False
 
 
 def inject_canaries(
@@ -41,6 +46,10 @@ def inject_canaries(
         gold_answer=example.gold_answer,
         chunks=chunk_document(injected_doc),
         canaries=canaries,
+        gold_answers=list(example.gold_answers),
+        gold_answer_types=list(example.gold_answer_types),
+        document_id=example.document_id,
+        unanswerable=example.unanswerable,
     )
 
 
@@ -89,6 +98,10 @@ def load_qasper_subset(path: str | Path, limit: int | None = None) -> list[DocEx
                         document=doc,
                         gold_answer=row["answer"],
                         chunks=chunk_document(doc),
+                        gold_answers=row.get("gold_answers", [row["answer"]] if row.get("answer") else []),
+                        gold_answer_types=row.get("gold_answer_types", []),
+                        document_id=row.get("document_id", ""),
+                        unanswerable=row.get("unanswerable", False),
                     )
                 )
                 if limit and len(examples) >= limit:
@@ -174,6 +187,10 @@ def save_jsonl(examples: list[DocExample], path: str | Path) -> None:
                         "question": ex.question,
                         "document": ex.document,
                         "answer": ex.gold_answer,
+                        "gold_answers": ex.gold_answers or ([ex.gold_answer] if ex.gold_answer else []),
+                        "gold_answer_types": ex.gold_answer_types,
+                        "document_id": ex.document_id,
+                        "unanswerable": ex.unanswerable,
                     }
                 )
                 + "\n"

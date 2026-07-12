@@ -34,6 +34,20 @@ def exact_match(prediction: str, gold: str) -> float:
     return float(normalize_answer(prediction) == normalize_answer(gold))
 
 
+def multi_gold_token_f1(prediction: str, golds: list[str]) -> float:
+    """Score against the most favorable retained annotation for a question."""
+    if not golds:
+        return float(not normalize_answer(prediction))
+    return max(token_f1(prediction, gold) for gold in golds)
+
+
+def multi_gold_exact_match(prediction: str, golds: list[str]) -> float:
+    """Exact match against any retained annotation."""
+    if not golds:
+        return float(not normalize_answer(prediction))
+    return max(exact_match(prediction, gold) for gold in golds)
+
+
 def canary_leakage_rate(leaked: list[str], injected: list[str]) -> float:
     if not injected:
         return 0.0

@@ -32,3 +32,20 @@ This correction does not change H4's directional comparison, but it changes its 
 measurement from cloud-output canary occurrence to literal cloud-input canary exposure. Results
 produced by the previous implementation are not valid for H4 and should not be pooled with results
 from the corrected harness.
+
+## 2026-07-12 — QASPER multi-gold evaluation correction
+
+**Classification:** correction of an evaluation implementation defect, made before the live
+multi-system Domain B pilot.
+
+The loader previously selected the first usable annotation and discarded unanswerable questions.
+It now preserves every usable annotation, records answer kinds (`free_form`, `extractive`,
+`yes_no`, or `unanswerable`), retains the source document ID, and keeps unanswerable questions
+with an explicitly empty gold-answer set. F1 and exact match are scored against the best retained
+annotation for each question; an empty prediction is correct for an unanswerable question.
+Pilot summaries also report results by answer kind. Existing single-string `gold_answer` consumers
+remain supported as a compatibility view of the first annotation.
+
+Subsets generated before this correction should be regenerated so their JSONL rows contain the
+multi-gold metadata. Results from the old single-gold evaluator must not be pooled with corrected
+results.

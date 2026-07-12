@@ -86,8 +86,27 @@ def extract_gold_answer(annotation: dict[str, Any]) -> str | None:
     return None
 
 
+def classify_answer(annotation: dict[str, Any]) -> str:
+    """Return the QASPER answer kind for one annotation."""
+    answer = annotation.get("answer", {})
+    if answer.get("unanswerable"):
+        return "unanswerable"
+    if answer.get("free_form_answer"):
+        return "free_form"
+    if answer.get("extractive_spans"):
+        return "extractive"
+    if answer.get("yes_no") is not None:
+        return "yes_no"
+    return "unknown"
+
+
+def extract_gold_answers(annotation: dict[str, Any]) -> tuple[str | None, str]:
+    """Extract one annotation's answer and its answer kind."""
+    return extract_gold_answer(annotation), classify_answer(annotation)
+
+
 def iter_qasper_examples(papers: dict[str, Any]) -> Iterator[DocExample]:
-    """Yield one DocExample per answerable question in the QASPER dev papers dict."""
+    """Yield one DocExample per question, preserving all QASPER annotations."""
     for paper_id, paper in papers.items():
         document = paper_to_document(paper)
         if not document.strip():
@@ -99,20 +118,32 @@ def iter_qasper_examples(papers: dict[str, Any]) -> Iterator[DocExample]:
             if not question:
                 continue
 
-            gold = None
+            gold_answers: list[str] = []
+            answer_types: list[str] = []
+            saw_unanswerable = False
             for annotation in qa.get("answers", []):
-                gold = extract_gold_answer(annotation)
-                if gold:
-                    break
-            if not gold:
+                gold, answer_type = extract_gold_answers(annotation)
+                answer_types.append(answer_type)
+                if answer_type == "unanswerable":
+                    saw_unanswerable = True
+                elif gold:
+                    gold_answers.append(gold)
+
+            # Keep unanswerable questions in the corpus. Empty gold_answers is
+            # intentional and is handled by the multi-gold metrics.
+            if not gold_answers and not saw_unanswerable:
                 continue
 
             yield DocExample(
                 id=f"{paper_id}_{question_id}",
                 question=question,
                 document=document,
-                gold_answer=gold,
+                gold_answer=gold_answers[0] if gold_answers else "",
                 chunks=chunk_document(document),
+                gold_answers=gold_answers,
+                gold_answer_types=answer_types,
+                document_id=paper_id,
+                unanswerable=not gold_answers and saw_unanswerable,
             )
 
 
@@ -123,7 +154,7 @@ def build_qasper_subset(
     cache_dir: str | Path = ".cache/qasper",
     min_document_words: int = 100,
 ) -> list[DocExample]:
-    """Download QASPER dev, sample `size` answerable examples, and write JSONL."""
+    """Download QASPER dev, sample `size` questions, and write JSONL with all annotations."""
     dev_path = download_qasper_dev(cache_dir)
     with dev_path.open() as f:
         papers = json.load(f)

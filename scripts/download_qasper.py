@@ -43,7 +43,7 @@ def main():
     word_counts = [len(ex.document.split()) for ex in examples]
     print(f"Wrote {len(examples)} examples to {output}")
     print(f"  document words: min={min(word_counts)}, median={sorted(word_counts)[len(word_counts)//2]}, max={max(word_counts)}")
-    print(f"  pilot uses first 20 rows; full run uses all {len(examples)}")
+    print(f"  rows retain multi-gold annotations; pilot uses first 20; full run uses all {len(examples)}")
 
 
 if __name__ == "__main__":
