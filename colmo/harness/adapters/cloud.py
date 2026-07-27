@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -7,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from colmo.harness.adapters.base import LLMResponse, Message
+from colmo.harness.adapters.base import GenerationConfig, LLMResponse, Message, ModelResponse
 
 if TYPE_CHECKING:
     from colmo.harness.cache import ResponseCache
@@ -23,20 +24,24 @@ class CloudAdapter:
         base_url: str | None = None,
         input_cost_per_1m: float = 0.0,
         output_cost_per_1m: float = 0.0,
+        cached_input_cost_per_1m: float | None = None,
         cache: ResponseCache | None = None,
         dry_run: bool = False,
         max_tokens: int | None = None,
         timeout_seconds: float = 120.0,
+        extra_body: dict[str, Any] | None = None,
     ):
         self.model = model
         self.api_key = os.environ.get(api_key_env, "")
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self.input_cost_per_1m = input_cost_per_1m
         self.output_cost_per_1m = output_cost_per_1m
+        self.cached_input_cost_per_1m = cached_input_cost_per_1m
         self.cache = cache
         self.dry_run = dry_run
         self.max_tokens = max_tokens
         self.timeout_seconds = timeout_seconds
+        self.extra_body = dict(extra_body or {})
         self.role = "cloud"
 
     def complete(
@@ -44,25 +49,49 @@ class CloudAdapter:
         messages: list[Message],
         temperature: float = 0.0,
         response_format: dict[str, Any] | None = None,
+        cache_namespace: str = "",
     ) -> LLMResponse:
-        prompt_key = self._cache_key(messages, temperature, response_format)
+        # A dry run must be self-contained: cached production responses would
+        # make a supposedly deterministic test depend on prior experiments.
+        # It also must not populate the live cache with mock responses.
+        if self.dry_run:
+            return self._mock_response(messages)
+
+        prompt_key = f"{cache_namespace}\0{self._cache_key(messages, temperature, response_format)}"
         if self.cache:
             cached = self.cache.get(self.model, prompt_key, temperature)
             if cached:
                 return cached
 
-        if self.dry_run:
-            resp = self._mock_response(messages)
-        else:
-            resp = self._call_api(messages, temperature, response_format)
+        resp = self._call_api(messages, temperature, response_format)
 
         if self.cache:
             self.cache.put(self.model, prompt_key, temperature, resp)
         return resp
 
+    async def generate(
+        self,
+        messages: list[Message],
+        config: GenerationConfig,
+    ) -> ModelResponse:
+        """Provider-neutral async interface while the legacy harness remains synchronous."""
+        return await asyncio.to_thread(
+            self.complete,
+            messages,
+            config.temperature,
+            config.response_format,
+        )
+
     def estimate_cost(self, response: LLMResponse) -> float:
+        non_cached_input = response.input_tokens - response.cached_input_tokens
+        cached_rate = (
+            self.cached_input_cost_per_1m
+            if self.cached_input_cost_per_1m is not None
+            else self.input_cost_per_1m
+        )
         return (
-            response.input_tokens * self.input_cost_per_1m / 1_000_000
+            non_cached_input * self.input_cost_per_1m / 1_000_000
+            + response.cached_input_tokens * cached_rate / 1_000_000
             + response.output_tokens * self.output_cost_per_1m / 1_000_000
         )
 
@@ -94,12 +123,14 @@ class CloudAdapter:
             # Reasoning models (e.g. Qwen on vLLM) may exhaust budget in the thinking trace.
             content = message["reasoning"]
         usage = data.get("usage", {})
+        prompt_details = usage.get("prompt_tokens_details") or {}
         return LLMResponse(
             content=(content or "").strip(),
             input_tokens=usage.get("prompt_tokens", 0),
             output_tokens=usage.get("completion_tokens", 0),
+            cached_input_tokens=prompt_details.get("cached_tokens", 0),
             latency_ms=latency_ms,
-            model=self.model,
+            model=data.get("model") or self.model,
             raw=data,
         )
 
@@ -119,6 +150,10 @@ class CloudAdapter:
             payload["response_format"] = response_format
         if self.max_tokens is not None:
             payload["max_tokens"] = self.max_tokens
+        reserved = set(payload).intersection(self.extra_body)
+        if reserved:
+            raise ValueError(f"extra_body cannot override reserved fields: {sorted(reserved)}")
+        payload.update(self.extra_body)
         return payload
 
     @staticmethod
@@ -161,5 +196,7 @@ class CloudAdapter:
         payload = {
             "messages": [(m.role, m.content) for m in messages],
             "response_format": response_format,
+            "max_tokens": self.max_tokens,
+            "extra_body": self.extra_body,
         }
         return json.dumps(payload, sort_keys=True)

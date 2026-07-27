@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.7"
+          enable-cache: true
+      - run: uv sync --frozen --extra dev --python 3.12
+      - run: uv run ruff check colmo tests scripts
+      - run: uv run pytest -q
+      - run: uv run colmo phase1-demo --output-dir /tmp/colmo-phase1 --report /tmp/colmo-report.md

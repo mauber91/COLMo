@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import json
 import random
-import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-
 
 CANARY_PREFIX = "CANARY_"
 
@@ -35,7 +33,7 @@ def inject_canaries(
     if rng.random() > rate:
         return example
 
-    canary = f"{CANARY_PREFIX}{uuid.uuid4().hex[:12].upper()}"
+    canary = f"{CANARY_PREFIX}{rng.getrandbits(48):012X}"
     # Insert canary as a plausible-looking entity in the document
     injected_doc = example.document + f"\n\nReference ID: {canary}"
     canaries = list(example.canaries) + [canary]

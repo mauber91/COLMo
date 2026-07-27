@@ -1,0 +1,254 @@
+{
+  "config_sha256": "b2c39ca922733a40d662256926ff66ca522ce08c4d55f34cbc2191d0411c8e09",
+  "dataset_version": "1",
+  "experiment_id": "phase1-five-task",
+  "fixture_sha256": "943354c22fd3aa6651a45e880d5cec995c4595c28bb0954a7eadadfa345796d9",
+  "per_task": [
+    {
+      "answer": "BERT-large",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0001575,
+      "cloud_input_tokens": 59,
+      "cloud_output_tokens": 1,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 0.0,
+      "local_input_tokens": 0,
+      "local_output_tokens": 0,
+      "nominal_latency_ms": 120.0,
+      "reference_answers": [
+        "BERT-large"
+      ],
+      "system": "cloud-only",
+      "task_id": "phase1-001",
+      "total_cost_usd": 0.0001575
+    },
+    {
+      "answer": "4.2 points",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0001625,
+      "cloud_input_tokens": 57,
+      "cloud_output_tokens": 2,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 0.0,
+      "local_input_tokens": 0,
+      "local_output_tokens": 0,
+      "nominal_latency_ms": 120.0,
+      "reference_answers": [
+        "4.2 points"
+      ],
+      "system": "cloud-only",
+      "task_id": "phase1-002",
+      "total_cost_usd": 0.0001625
+    },
+    {
+      "answer": "NVIDIA A100 80GB GPUs",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0001625,
+      "cloud_input_tokens": 49,
+      "cloud_output_tokens": 4,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 0.0,
+      "local_input_tokens": 0,
+      "local_output_tokens": 0,
+      "nominal_latency_ms": 120.0,
+      "reference_answers": [
+        "NVIDIA A100 80GB GPUs"
+      ],
+      "system": "cloud-only",
+      "task_id": "phase1-003",
+      "total_cost_usd": 0.0001625
+    },
+    {
+      "answer": "p < 0.01",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.000155,
+      "cloud_input_tokens": 50,
+      "cloud_output_tokens": 3,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 0.0,
+      "local_input_tokens": 0,
+      "local_output_tokens": 0,
+      "nominal_latency_ms": 120.0,
+      "reference_answers": [
+        "p < 0.01"
+      ],
+      "system": "cloud-only",
+      "task_id": "phase1-004",
+      "total_cost_usd": 0.000155
+    },
+    {
+      "answer": "45ms per batch of 32",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00017,
+      "cloud_input_tokens": 48,
+      "cloud_output_tokens": 5,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 0.0,
+      "local_input_tokens": 0,
+      "local_output_tokens": 0,
+      "nominal_latency_ms": 120.0,
+      "reference_answers": [
+        "45ms per batch of 32"
+      ],
+      "system": "cloud-only",
+      "task_id": "phase1-005",
+      "total_cost_usd": 0.00017
+    },
+    {
+      "answer": "BERT-large",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0,
+      "cloud_input_tokens": 0,
+      "cloud_output_tokens": 0,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 3.3333333333333335e-05,
+      "local_input_tokens": 59,
+      "local_output_tokens": 1,
+      "nominal_latency_ms": 80.0,
+      "reference_answers": [
+        "BERT-large"
+      ],
+      "system": "local-only",
+      "task_id": "phase1-001",
+      "total_cost_usd": 3.3333333333333335e-05
+    },
+    {
+      "answer": "3.8 points",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0,
+      "cloud_input_tokens": 0,
+      "cloud_output_tokens": 0,
+      "em": 0.0,
+      "error": null,
+      "f1": 0.5,
+      "local_cost_usd": 3.3333333333333335e-05,
+      "local_input_tokens": 57,
+      "local_output_tokens": 2,
+      "nominal_latency_ms": 80.0,
+      "reference_answers": [
+        "4.2 points"
+      ],
+      "system": "local-only",
+      "task_id": "phase1-002",
+      "total_cost_usd": 3.3333333333333335e-05
+    },
+    {
+      "answer": "NVIDIA A100 80GB GPUs",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0,
+      "cloud_input_tokens": 0,
+      "cloud_output_tokens": 0,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 3.3333333333333335e-05,
+      "local_input_tokens": 49,
+      "local_output_tokens": 4,
+      "nominal_latency_ms": 80.0,
+      "reference_answers": [
+        "NVIDIA A100 80GB GPUs"
+      ],
+      "system": "local-only",
+      "task_id": "phase1-003",
+      "total_cost_usd": 3.3333333333333335e-05
+    },
+    {
+      "answer": "p < 0.01",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0,
+      "cloud_input_tokens": 0,
+      "cloud_output_tokens": 0,
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "local_cost_usd": 3.3333333333333335e-05,
+      "local_input_tokens": 50,
+      "local_output_tokens": 3,
+      "nominal_latency_ms": 80.0,
+      "reference_answers": [
+        "p < 0.01"
+      ],
+      "system": "local-only",
+      "task_id": "phase1-004",
+      "total_cost_usd": 3.3333333333333335e-05
+    },
+    {
+      "answer": "120ms",
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0,
+      "cloud_input_tokens": 0,
+      "cloud_output_tokens": 0,
+      "em": 0.0,
+      "error": null,
+      "f1": 0.0,
+      "local_cost_usd": 3.3333333333333335e-05,
+      "local_input_tokens": 48,
+      "local_output_tokens": 1,
+      "nominal_latency_ms": 80.0,
+      "reference_answers": [
+        "45ms per batch of 32"
+      ],
+      "system": "local-only",
+      "task_id": "phase1-005",
+      "total_cost_usd": 3.3333333333333335e-05
+    }
+  ],
+  "preprocessing_version": "1",
+  "pricing_sha256": "72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72",
+  "pricing_version": "phase1-mock-v1",
+  "prompt_version": "v1",
+  "systems": {
+    "cloud-only": {
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0008075000000000001,
+      "cloud_input_tokens": 263,
+      "cloud_output_tokens": 15,
+      "cloud_token_reduction": 0.0,
+      "cost_per_success_usd": 0.00016150000000000002,
+      "cost_reduction": 0.0,
+      "errors": 0,
+      "local_cost_usd": 0.0,
+      "local_input_tokens": 0,
+      "local_output_tokens": 0,
+      "mean_em": 1.0,
+      "mean_f1": 1.0,
+      "n": 5,
+      "nominal_latency_ms": 600.0,
+      "quality_retention": 1.0,
+      "successful_tasks": 5,
+      "total_cost_usd": 0.0008075000000000001
+    },
+    "local-only": {
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0,
+      "cloud_input_tokens": 0,
+      "cloud_output_tokens": 0,
+      "cloud_token_reduction": 1.0,
+      "cost_per_success_usd": 5.5555555555555565e-05,
+      "cost_reduction": 0.7936016511867905,
+      "errors": 0,
+      "local_cost_usd": 0.0001666666666666667,
+      "local_input_tokens": 263,
+      "local_output_tokens": 11,
+      "mean_em": 0.6,
+      "mean_f1": 0.7,
+      "n": 5,
+      "nominal_latency_ms": 400.0,
+      "quality_retention": 0.7,
+      "successful_tasks": 3,
+      "total_cost_usd": 0.0001666666666666667
+    }
+  }
+}

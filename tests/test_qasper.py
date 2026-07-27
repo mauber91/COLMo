@@ -1,14 +1,15 @@
 """Tests for QASPER dataset preparation."""
 
+from colmo.data.canary import DocExample, load_qasper_subset, save_jsonl
 from colmo.data.qasper import (
     classify_answer,
     extract_gold_answer,
     extract_gold_answers,
     iter_qasper_examples,
+    iter_qasper_tasks,
     paper_to_document,
 )
 from colmo.metrics import multi_gold_exact_match, multi_gold_token_f1
-from colmo.data.canary import load_qasper_subset, save_jsonl, DocExample
 
 
 def test_paper_to_document():
@@ -136,3 +137,31 @@ def test_qasper_subset_round_trips_annotation_metadata(tmp_path):
     assert loaded[0].gold_answers == ["first", "second"]
     assert loaded[0].gold_answer_types == ["free_form", "free_form"]
     assert loaded[0].document_id == "p"
+
+
+def test_normalized_qasper_task_preserves_evidence():
+    papers = {
+        "paper1": {
+            "title": "T",
+            "abstract": "The answer is BERT.",
+            "qas": [
+                {
+                    "question": "What is the answer?",
+                    "question_id": "q1",
+                    "answers": [
+                        {
+                            "answer": {
+                                "unanswerable": False,
+                                "free_form_answer": "BERT",
+                                "highlighted_evidence": ["The answer is BERT."],
+                            }
+                        }
+                    ],
+                }
+            ],
+        }
+    }
+    task = next(iter_qasper_tasks(papers))
+    assert task.reference_answer == ["BERT"]
+    assert task.evidence and task.evidence[0].document_id == "paper1"
+    assert task.evidence[0].start_char is not None

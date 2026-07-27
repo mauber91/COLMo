@@ -74,6 +74,6 @@ class CloudMiniWorkersSystem(BaseSystem):
         )
         try:
             answer = self._parse_json(synth.content).get("answer", synth.content)
-        except Exception:
+        except (ValueError, TypeError, AttributeError, IndexError):
             answer = synth.content
         return self._finalize(example, answer, start)

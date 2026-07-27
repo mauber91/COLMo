@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import json
 import hashlib
+import json
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -16,7 +16,13 @@ class SystemResult:
     answer: str
     cloud_tokens: int = 0
     cloud_input_tokens: int = 0
+    cloud_output_tokens: int = 0
+    cloud_cached_input_tokens: int = 0
     local_tokens: int = 0
+    local_input_tokens: int = 0
+    local_output_tokens: int = 0
+    cloud_cost_usd: float = 0.0
+    local_cost_usd: float = 0.0
     cost_usd: float = 0.0
     latency_ms: float = 0.0
     boundary_bytes: int = 0
@@ -40,7 +46,13 @@ class BaseSystem(ABC):
         self.temperature = temperature
         self._cloud_tokens = 0
         self._cloud_input_tokens = 0
+        self._cloud_output_tokens = 0
+        self._cloud_cached_input_tokens = 0
         self._local_tokens = 0
+        self._local_input_tokens = 0
+        self._local_output_tokens = 0
+        self._cloud_cost_usd = 0.0
+        self._local_cost_usd = 0.0
         self._cost_usd = 0.0
         self._boundary_bytes = 0
         self._source_bytes = 0
@@ -72,12 +84,20 @@ class BaseSystem(ABC):
         present_sources = {text for text in source_texts if text and text in message_text}
         source_bytes = sum(len(text.encode("utf-8")) for text in present_sources)
 
-        resp = adapter.complete(messages, temperature=self.temperature, **kwargs)
+        resp = adapter.complete(
+            messages,
+            temperature=self.temperature,
+            cache_namespace=example_id,
+            **kwargs,
+        )
         cost = adapter.estimate_cost(resp)
         self._canaries_leaked.extend(canaries)
 
         self._cloud_tokens += resp.total_tokens
         self._cloud_input_tokens += resp.input_tokens
+        self._cloud_output_tokens += resp.output_tokens
+        self._cloud_cached_input_tokens += resp.cached_input_tokens
+        self._cloud_cost_usd += cost
         self._cost_usd += cost
         self._boundary_bytes += boundary
         self._source_bytes += source_bytes
@@ -98,6 +118,7 @@ class BaseSystem(ABC):
             output_tokens=resp.output_tokens,
             latency_ms=resp.latency_ms,
             cost_usd=cost,
+            cached_input_tokens=resp.cached_input_tokens,
             boundary_bytes=boundary,
             source_bytes=source_bytes,
             payload_sha256=payload_sha256,
@@ -109,8 +130,18 @@ class BaseSystem(ABC):
 
     def _local_call(self, stage: str, messages: list[Message], example_id: str = "", **kwargs):
         subtask_id = kwargs.pop("subtask_id", "")
-        resp = self.local.complete(messages, temperature=self.temperature, **kwargs)
+        resp = self.local.complete(
+            messages,
+            temperature=self.temperature,
+            cache_namespace=example_id,
+            **kwargs,
+        )
         self._local_tokens += resp.total_tokens
+        self._local_input_tokens += resp.input_tokens
+        self._local_output_tokens += resp.output_tokens
+        cost = self.local.estimate_cost(resp)
+        self._local_cost_usd += cost
+        self._cost_usd += cost
 
         self.logger.record_llm_call(
             system=self.name,
@@ -120,7 +151,7 @@ class BaseSystem(ABC):
             input_tokens=resp.input_tokens,
             output_tokens=resp.output_tokens,
             latency_ms=resp.latency_ms,
-            cost_usd=0.0,
+            cost_usd=cost,
             boundary_bytes=0,
             example_id=example_id,
             subtask_id=subtask_id,
@@ -136,7 +167,13 @@ class BaseSystem(ABC):
             gold=example.gold_answer,
             total_cloud_tokens=self._cloud_tokens,
             total_cloud_input_tokens=self._cloud_input_tokens,
+            total_cloud_output_tokens=self._cloud_output_tokens,
+            total_cloud_cached_input_tokens=self._cloud_cached_input_tokens,
             total_local_tokens=self._local_tokens,
+            total_local_input_tokens=self._local_input_tokens,
+            total_local_output_tokens=self._local_output_tokens,
+            cloud_cost_usd=self._cloud_cost_usd,
+            local_cost_usd=self._local_cost_usd,
             total_cost_usd=self._cost_usd,
             total_latency_ms=(time.perf_counter() - start) * 1000,
             total_boundary_bytes=self._boundary_bytes,
@@ -153,7 +190,13 @@ class BaseSystem(ABC):
             answer=answer,
             cloud_tokens=self._cloud_tokens,
             cloud_input_tokens=self._cloud_input_tokens,
+            cloud_output_tokens=self._cloud_output_tokens,
+            cloud_cached_input_tokens=self._cloud_cached_input_tokens,
             local_tokens=self._local_tokens,
+            local_input_tokens=self._local_input_tokens,
+            local_output_tokens=self._local_output_tokens,
+            cloud_cost_usd=self._cloud_cost_usd,
+            local_cost_usd=self._local_cost_usd,
             cost_usd=self._cost_usd,
             latency_ms=summary.total_latency_ms,
             boundary_bytes=self._boundary_bytes,
@@ -169,7 +212,13 @@ class BaseSystem(ABC):
     def _reset_counters(self):
         self._cloud_tokens = 0
         self._cloud_input_tokens = 0
+        self._cloud_output_tokens = 0
+        self._cloud_cached_input_tokens = 0
         self._local_tokens = 0
+        self._local_input_tokens = 0
+        self._local_output_tokens = 0
+        self._cloud_cost_usd = 0.0
+        self._local_cost_usd = 0.0
         self._cost_usd = 0.0
         self._boundary_bytes = 0
         self._source_bytes = 0
@@ -180,6 +229,5 @@ class BaseSystem(ABC):
         text = text.strip()
         if text.startswith("```"):
             text = text.split("```")[1]
-            if text.startswith("json"):
-                text = text[4:]
+            text = text.removeprefix("json")
         return json.loads(text)

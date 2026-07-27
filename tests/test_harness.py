@@ -2,20 +2,20 @@
 
 from colmo.data.canary import (
     CANARY_PREFIX,
+    DocExample,
     chunk_document,
     detect_leakage,
     inject_canaries,
     prepare_mvp_dataset,
-    DocExample,
 )
-from colmo.metrics import exact_match, token_f1, canary_leakage_rate
-from colmo.harness.cache import ResponseCache
-from colmo.harness.adapters.base import LLMResponse
-from colmo.harness.prompts import PromptLoader
 from colmo.harness.accounting import AccountingLogger
-from colmo.systems.base import BaseSystem
+from colmo.harness.adapters.base import LLMResponse, Message
 from colmo.harness.adapters.cloud import CloudAdapter
-from colmo.harness.adapters.base import Message
+from colmo.harness.adapters.local import LocalAdapter
+from colmo.harness.cache import ResponseCache
+from colmo.harness.prompts import PromptLoader
+from colmo.metrics import canary_leakage_rate, exact_match, token_f1
+from colmo.systems.base import BaseSystem
 
 
 class _TestSystem(BaseSystem):
@@ -89,8 +89,51 @@ def test_cloud_exposure_is_derived_from_exact_outbound_payload(tmp_path):
     serialized = adapter.serialize_payload(payload)
     call = __import__("json").loads((tmp_path / "calls.jsonl").read_text().strip())
     assert call["boundary_bytes"] == len(serialized)
-    assert call["source_bytes"] == len('private line\nwith "quotes"'.encode("utf-8"))
+    assert call["source_bytes"] == len(b'private line\nwith "quotes"')
     assert call["canaries_sent"] == ["CANARY_PRESENT"]
     assert len(call["payload_sha256"]) == 64
     assert system._cloud_input_tokens == response.input_tokens
     assert system._exposure_by_stage["verify"]["calls"] == 1
+
+
+def test_cloud_cost_accounts_for_cached_input_tokens():
+    adapter = CloudAdapter(
+        model="priced",
+        dry_run=True,
+        input_cost_per_1m=2.0,
+        cached_input_cost_per_1m=0.5,
+        output_cost_per_1m=10.0,
+    )
+    response = LLMResponse(
+        content="answer",
+        input_tokens=100,
+        cached_input_tokens=40,
+        output_tokens=20,
+    )
+    assert adapter.estimate_cost(response) == __import__("pytest").approx(0.00034)
+
+
+def test_adapter_supports_provider_specific_extra_body():
+    adapter = CloudAdapter(
+        model="local",
+        dry_run=True,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )
+    payload = adapter.build_payload([Message("user", "hello")])
+    assert payload["chat_template_kwargs"] == {"enable_thinking": False}
+
+
+def test_local_adapter_uses_valid_placeholder_token_when_key_is_unset(monkeypatch):
+    monkeypatch.delenv("LOCAL_API_KEY", raising=False)
+
+    adapter = LocalAdapter(model="local-model", base_url="http://local.test/v1")
+
+    assert adapter.api_key == "EMPTY"
+
+
+def test_local_adapter_preserves_configured_api_key(monkeypatch):
+    monkeypatch.setenv("LOCAL_API_KEY", "secret")
+
+    adapter = LocalAdapter(model="local-model", base_url="http://local.test/v1")
+
+    assert adapter.api_key == "secret"

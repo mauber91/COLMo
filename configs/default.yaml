@@ -6,16 +6,20 @@ cloud:
   base_url: null            # override for Azure/proxy
   input_cost_per_1m: 2.50
   output_cost_per_1m: 10.00
+  cached_input_cost_per_1m: 1.25
 
 # Local worker on DGX Spark (OpenAI-compatible endpoint, e.g. vLLM over Tailscale)
 local:
   provider: openai_compatible
   model: qwen36-ultimate          # curl http://<spark-ip>:8000/v1/models
-  base_url: http://100.82.97.34:8000/v1
+  base_url: http://127.0.0.1:8000/v1
   api_key_env: LOCAL_API_KEY      # often "EMPTY" for vLLM
-  input_cost_per_1m: 0.0
-  output_cost_per_1m: 0.0
+  pricing_method: gpu_runtime
+  gpu_hour_cost: 1.50             # explicit replaceable evaluation scenario
   max_tokens: 8192                # reasoning models need headroom
+  extra_body:
+    chat_template_kwargs:
+      enable_thinking: false
 
 # Cloud-mini control baseline
 cloud_mini:
@@ -24,6 +28,7 @@ cloud_mini:
   api_key_env: OPENAI_API_KEY
   input_cost_per_1m: 0.15
   output_cost_per_1m: 0.60
+  cached_input_cost_per_1m: 0.075
 
 # Experiment settings
 experiment:

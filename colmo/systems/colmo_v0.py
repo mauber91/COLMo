@@ -5,7 +5,6 @@ import time
 from colmo.harness.adapters.base import Message
 from colmo.systems.base import BaseSystem, SystemResult
 
-
 # Static route: subtask type -> handler (v0 uses same delegate prompt for all)
 ROUTE_TYPES = {"extract", "summarize", "compare", "classify"}
 
@@ -40,7 +39,7 @@ class COLMoV0System(BaseSystem):
         )
         try:
             subtasks = self._parse_json(decomp.content).get("subtasks", [])
-        except Exception as e:
+        except (ValueError, TypeError, AttributeError, IndexError) as e:
             return self._finalize(example, "", start, error=f"decompose parse error: {e}")
 
         # 2. Route + delegate + verify each subtask
@@ -108,7 +107,7 @@ class COLMoV0System(BaseSystem):
             parsed = self._parse_json(output)
             answer = parsed.get("answer", "")
             evidence = parsed.get("evidence", "")
-        except Exception:
+        except (ValueError, TypeError, AttributeError, IndexError):
             return False, "retry", 0
 
         # Schema check
@@ -136,7 +135,7 @@ class COLMoV0System(BaseSystem):
             verdict = self._parse_json(verify_resp.content)
             accept = verdict.get("accept", False)
             action = verdict.get("action", "retry")
-        except Exception:
+        except (ValueError, TypeError, AttributeError, IndexError):
             # Evidence consistency fallback: check evidence in chunk
             accept = evidence.lower() in chunk["text"].lower() if evidence else False
             action = "accept" if accept else "retry"
@@ -180,5 +179,5 @@ class COLMoV0System(BaseSystem):
         )
         try:
             return self._parse_json(synth.content).get("answer", synth.content)
-        except Exception:
+        except (ValueError, TypeError, AttributeError, IndexError):
             return synth.content.strip()

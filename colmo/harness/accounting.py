@@ -17,6 +17,7 @@ class CallRecord:
     output_tokens: int
     latency_ms: float
     cost_usd: float
+    cached_input_tokens: int = 0
     boundary_bytes: int = 0
     source_bytes: int = 0
     payload_sha256: str = ""
@@ -34,7 +35,13 @@ class RunSummary:
     gold: str = ""
     total_cloud_tokens: int = 0
     total_cloud_input_tokens: int = 0
+    total_cloud_output_tokens: int = 0
+    total_cloud_cached_input_tokens: int = 0
     total_local_tokens: int = 0
+    total_local_input_tokens: int = 0
+    total_local_output_tokens: int = 0
+    cloud_cost_usd: float = 0.0
+    local_cost_usd: float = 0.0
     total_cost_usd: float = 0.0
     total_latency_ms: float = 0.0
     total_boundary_bytes: int = 0
@@ -75,6 +82,7 @@ class AccountingLogger:
         output_tokens: int,
         latency_ms: float,
         cost_usd: float,
+        cached_input_tokens: int = 0,
         boundary_bytes: int = 0,
         source_bytes: int = 0,
         payload_sha256: str = "",
@@ -92,6 +100,7 @@ class AccountingLogger:
             output_tokens=output_tokens,
             latency_ms=latency_ms,
             cost_usd=cost_usd,
+            cached_input_tokens=cached_input_tokens,
             boundary_bytes=boundary_bytes,
             source_bytes=source_bytes,
             payload_sha256=payload_sha256,

@@ -1,0 +1,11 @@
+pricing_version: phase1-mock-v1
+evaluation_date: "2026-07-26"
+models:
+  cloud_supervisor:
+    pricing_method: token
+    input_per_million_tokens: 2.50
+    output_per_million_tokens: 10.00
+    cached_input_per_million_tokens: 1.25
+  local_worker:
+    pricing_method: gpu_runtime
+    gpu_hour_cost: 1.50

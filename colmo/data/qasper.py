@@ -4,11 +4,13 @@ import json
 import random
 import tarfile
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 from urllib.request import urlretrieve
 
 from colmo.data.canary import DocExample, chunk_document, save_jsonl
+from colmo.schemas import Document, EvidenceSpan, Task
 
 QASPER_TRAIN_DEV_URL = (
     "https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-dev-v0.3.tgz"
@@ -144,6 +146,67 @@ def iter_qasper_examples(papers: dict[str, Any]) -> Iterator[DocExample]:
                 gold_answer_types=answer_types,
                 document_id=paper_id,
                 unanswerable=not gold_answers and saw_unanswerable,
+            )
+
+
+def iter_qasper_tasks(papers: dict[str, Any]) -> Iterator[Task]:
+    """Yield normalized tasks while retaining answer evidence for grading only."""
+    for paper_id, paper in sorted(papers.items()):
+        document_text = paper_to_document(paper)
+        if not document_text.strip():
+            continue
+        document = Document(
+            document_id=paper_id,
+            title=paper.get("title") or None,
+            text=document_text,
+            metadata={"dataset": "qasper"},
+        )
+        for qa in sorted(paper.get("qas", []), key=lambda item: item.get("question_id", "")):
+            question = (qa.get("question") or "").strip()
+            question_id = qa.get("question_id") or "unknown"
+            if not question:
+                continue
+            gold_answers: list[str] = []
+            answer_types: list[str] = []
+            evidence: list[EvidenceSpan] = []
+            seen_evidence: set[str] = set()
+            saw_unanswerable = False
+            for annotation in qa.get("answers", []):
+                gold, answer_type = extract_gold_answers(annotation)
+                answer_types.append(answer_type)
+                saw_unanswerable |= answer_type == "unanswerable"
+                if gold:
+                    gold_answers.append(gold)
+                answer = annotation.get("answer", {})
+                spans = answer.get("highlighted_evidence") or answer.get("evidence") or []
+                for raw_span in spans:
+                    span = str(raw_span).strip()
+                    if not span or span in seen_evidence:
+                        continue
+                    seen_evidence.add(span)
+                    start = document_text.find(span)
+                    evidence.append(
+                        EvidenceSpan(
+                            document_id=paper_id,
+                            text=span,
+                            start_char=start if start >= 0 else None,
+                            end_char=start + len(span) if start >= 0 else None,
+                        )
+                    )
+            if not gold_answers and not saw_unanswerable:
+                continue
+            yield Task(
+                task_id=f"{paper_id}_{question_id}",
+                question=question,
+                documents=[document],
+                reference_answer=gold_answers or None,
+                evidence=evidence or None,
+                metadata={
+                    "dataset": "qasper",
+                    "document_id": paper_id,
+                    "answer_types": answer_types,
+                    "unanswerable": not gold_answers and saw_unanswerable,
+                },
             )
 
 

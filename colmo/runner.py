@@ -35,10 +35,12 @@ def build_adapters(config: dict[str, Any], dry_run: bool = False):
         base_url=cloud_cfg.get("base_url"),
         input_cost_per_1m=cloud_cfg.get("input_cost_per_1m", 0),
         output_cost_per_1m=cloud_cfg.get("output_cost_per_1m", 0),
+        cached_input_cost_per_1m=cloud_cfg.get("cached_input_cost_per_1m"),
         cache=cache,
         dry_run=dry_run,
         max_tokens=cloud_cfg.get("max_tokens", default_max_tokens),
         timeout_seconds=timeout_seconds,
+        extra_body=cloud_cfg.get("extra_body"),
     )
 
     local_cfg = config["local"]
@@ -50,6 +52,8 @@ def build_adapters(config: dict[str, Any], dry_run: bool = False):
         dry_run=dry_run,
         max_tokens=local_cfg.get("max_tokens", default_max_tokens),
         timeout_seconds=timeout_seconds,
+        gpu_hour_cost=local_cfg.get("gpu_hour_cost", 0.0),
+        extra_body=local_cfg.get("extra_body"),
     )
 
     mini_cfg = config.get("cloud_mini", cloud_cfg)
@@ -59,10 +63,12 @@ def build_adapters(config: dict[str, Any], dry_run: bool = False):
         base_url=mini_cfg.get("base_url"),
         input_cost_per_1m=mini_cfg.get("input_cost_per_1m", 0),
         output_cost_per_1m=mini_cfg.get("output_cost_per_1m", 0),
+        cached_input_cost_per_1m=mini_cfg.get("cached_input_cost_per_1m"),
         cache=cache,
         dry_run=dry_run,
         max_tokens=mini_cfg.get("max_tokens", default_max_tokens),
         timeout_seconds=timeout_seconds,
+        extra_body=mini_cfg.get("extra_body"),
     )
 
     return cloud, local, cloud_mini
@@ -76,7 +82,13 @@ def build_systems(config: dict[str, Any], dry_run: bool = False) -> dict:
     temp = exp.get("temperature", 0.0)
     max_retries = exp.get("max_retries", 2)
 
-    common = dict(cloud=cloud, local=local, prompts=prompts, logger=logger, temperature=temp)
+    common = {
+        "cloud": cloud,
+        "local": local,
+        "prompts": prompts,
+        "logger": logger,
+        "temperature": temp,
+    }
 
     return {
         "cloud-only": CloudOnlySystem(**common),

@@ -1,0 +1,12 @@
+{
+  "dataset": "colmo-phase1-fixture",
+  "dataset_version": "1",
+  "preprocessing_version": "1",
+  "manifest_version": "1",
+  "splits": {
+    "development": ["phase1-001", "phase1-002", "phase1-003", "phase1-004", "phase1-005"],
+    "validation": [],
+    "test": []
+  },
+  "frozen_test": true
+}

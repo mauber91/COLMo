@@ -15,7 +15,6 @@ from colmo.metrics import (
 )
 from colmo.runner import build_systems, load_config
 
-
 SYSTEMS = [
     "cloud-only",
     "local-only",
@@ -78,7 +77,13 @@ def main():
                     ),
                     "cloud_tokens": out.cloud_tokens,
                     "cloud_input_tokens": out.cloud_input_tokens,
+                    "cloud_output_tokens": out.cloud_output_tokens,
+                    "cloud_cached_input_tokens": out.cloud_cached_input_tokens,
                     "local_tokens": out.local_tokens,
+                    "local_input_tokens": out.local_input_tokens,
+                    "local_output_tokens": out.local_output_tokens,
+                    "cloud_cost_usd": out.cloud_cost_usd,
+                    "local_cost_usd": out.local_cost_usd,
                     "cost_usd": out.cost_usd,
                     "latency_ms": out.latency_ms,
                     "boundary_bytes": out.boundary_bytes,
@@ -99,7 +104,7 @@ def main():
                     f"F1={row['f1']:.3f} cloud_tok={row['cloud_tokens']} local_tok={row['local_tokens']}",
                     flush=True,
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - one failed task must not abort a study.
                 results[system_name].append(
                     {"example_id": ex.id, "error": str(e), "f1": 0.0, "em": 0.0}
                 )
@@ -129,6 +134,14 @@ def main():
             "mean_em": sum(r["em"] for r in valid) / max(len(valid), 1),
             "total_cloud_tokens": sum(r.get("cloud_tokens", 0) for r in valid),
             "total_cloud_input_tokens": sum(r.get("cloud_input_tokens", 0) for r in valid),
+            "total_cloud_output_tokens": sum(r.get("cloud_output_tokens", 0) for r in valid),
+            "total_cloud_cached_input_tokens": sum(
+                r.get("cloud_cached_input_tokens", 0) for r in valid
+            ),
+            "total_local_input_tokens": sum(r.get("local_input_tokens", 0) for r in valid),
+            "total_local_output_tokens": sum(r.get("local_output_tokens", 0) for r in valid),
+            "total_cloud_cost_usd": sum(r.get("cloud_cost_usd", 0) for r in valid),
+            "total_local_cost_usd": sum(r.get("local_cost_usd", 0) for r in valid),
             "total_cost_usd": sum(r.get("cost_usd", 0) for r in valid),
             "mean_boundary_bytes": sum(r.get("boundary_bytes", 0) for r in valid) / max(len(valid), 1),
             "mean_source_bytes": sum(r.get("source_bytes", 0) for r in valid) / max(len(valid), 1),
