@@ -1,11 +1,15 @@
-#!/usr/bin/env python3
-"""Run 20-example Domain B pilot across all COLMo systems."""
+"""Run the legacy seven-system v0 pilot.
+
+Current Phase 2 evidence uses the typed ``colmo phase2-smoke`` path. This
+script is retained only to reproduce the pre-typed baselines during migration.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+from typing import Any, cast
 
 from colmo.data.canary import prepare_mvp_dataset
 from colmo.metrics import (
@@ -26,8 +30,8 @@ SYSTEMS = [
 ]
 
 
-def main():
-    parser = argparse.ArgumentParser(description="COLMo Domain B pilot")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="COLMo legacy Domain B pilot")
     parser.add_argument("--config", default="configs/default.yaml")
     parser.add_argument("--dry-run", action="store_true", help="Mock LLM responses")
     parser.add_argument("--systems", nargs="*", default=SYSTEMS)
@@ -36,22 +40,28 @@ def main():
     args = parser.parse_args()
 
     config = load_config(args.config)
-    exp = config["experiment"]
-    data_cfg = config["data"]
+    exp = config.experiment
+    data_cfg = config.data
+    if not data_cfg.domain_b_path:
+        raise ValueError("configuration requires data.domain_b_path")
 
     # Prepare dataset
     examples = prepare_mvp_dataset(
-        output_path=data_cfg["domain_b_path"],
-        pilot_size=data_cfg["pilot_size"],
-        canary_rate=data_cfg.get("canary_rate", 0.3),
-        seed=exp.get("seed", 42),
+        output_path=data_cfg.domain_b_path,
+        pilot_size=data_cfg.pilot_size or 20,
+        canary_rate=data_cfg.canary_rate,
+        seed=exp.seed,
     )
     if args.limit is not None:
         examples = examples[: args.limit]
-    print(f"Loaded {len(examples)} examples ({sum(1 for e in examples if e.canaries)} with canaries)", flush=True)
+    print(
+        f"Loaded {len(examples)} examples "
+        f"({sum(1 for example in examples if example.canaries)} with canaries)",
+        flush=True,
+    )
 
     systems = build_systems(config, dry_run=args.dry_run)
-    results: dict[str, list[dict]] = {s: [] for s in args.systems}
+    results: dict[str, list[dict[str, Any]]] = {name: [] for name in args.systems}
 
     for system_name in args.systems:
         system = systems[system_name]
@@ -104,21 +114,20 @@ def main():
                     f"F1={row['f1']:.3f} cloud_tok={row['cloud_tokens']} local_tok={row['local_tokens']}",
                     flush=True,
                 )
-            except Exception as e:  # noqa: BLE001 - one failed task must not abort a study.
+            except Exception as exc:  # noqa: BLE001 - one failed task must not abort a study.
                 results[system_name].append(
-                    {"example_id": ex.id, "error": str(e), "f1": 0.0, "em": 0.0}
+                    {"example_id": ex.id, "error": str(exc), "f1": 0.0, "em": 0.0}
                 )
-                print(f"  [{i}/{len(examples)}] ERROR {ex.id}: {e}", flush=True)
+                print(f"  [{i}/{len(examples)}] ERROR {ex.id}: {exc}", flush=True)
 
     # Aggregate
-    summary = {}
+    summary: dict[str, dict[str, Any]] = {}
     for name, rows in results.items():
         valid = [r for r in rows if not r.get("error")]
-        by_answer_type = {}
+        by_answer_type: dict[str, dict[str, Any]] = {}
         for row in valid:
-            answer_type = "unanswerable" if row.get("unanswerable") else (
-                row.get("answer_types") or ["unknown"]
-            )[0]
+            answer_types = cast(list[str], row.get("answer_types") or ["unknown"])
+            answer_type = "unanswerable" if row.get("unanswerable") else answer_types[0]
             bucket = by_answer_type.setdefault(
                 answer_type, {"n": 0, "f1_sum": 0.0, "em_sum": 0.0}
             )
@@ -150,7 +159,10 @@ def main():
             "total_retries": sum(r.get("retries", 0) for r in valid),
             "by_answer_type": by_answer_type,
         }
-        print(f"\n{name}: F1={summary[name]['mean_f1']:.3f} cloud_tokens={summary[name]['total_cloud_tokens']}")
+        print(
+            f"\n{name}: F1={summary[name]['mean_f1']:.3f} "
+            f"cloud_tokens={summary[name]['total_cloud_tokens']}"
+        )
 
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -159,7 +171,7 @@ def main():
     print(f"\nWrote {output_path}")
 
     # Cost projection for full run
-    full_n = data_cfg.get("full_size", 150)
+    full_n = data_cfg.full_size or 150
     pilot_n = len(examples)
     if pilot_n > 0:
         print(f"\n--- Full run projection (N={full_n}) ---")

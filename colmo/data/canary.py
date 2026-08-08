@@ -4,8 +4,17 @@ import json
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypedDict
 
 CANARY_PREFIX = "CANARY_"
+
+
+class DocumentChunk(TypedDict):
+    """Legacy word-chunk contract retained for the Phase 1 systems."""
+
+    id: str
+    title: str
+    text: str
 
 
 @dataclass
@@ -14,7 +23,7 @@ class DocExample:
     question: str
     document: str
     gold_answer: str
-    chunks: list[dict] = field(default_factory=list)
+    chunks: list[DocumentChunk] = field(default_factory=list)
     canaries: list[str] = field(default_factory=list)
     # QASPER can have several independent annotations for one question.
     gold_answers: list[str] = field(default_factory=list)
@@ -51,10 +60,16 @@ def inject_canaries(
     )
 
 
-def chunk_document(text: str, chunk_size: int = 1500, overlap: int = 200) -> list[dict]:
+def chunk_document(
+    text: str, chunk_size: int = 1500, overlap: int = 200
+) -> list[DocumentChunk]:
     """Split document into overlapping chunks for local delegation."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be greater than zero")
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("overlap must be non-negative and smaller than chunk_size")
     words = text.split()
-    chunks = []
+    chunks: list[DocumentChunk] = []
     start = 0
     idx = 0
     while start < len(words):

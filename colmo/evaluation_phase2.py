@@ -16,6 +16,7 @@ from colmo.metrics import (
     cloud_token_reduction,
     cost_per_success,
     cost_reduction,
+    pareto_frontier,
     quality_retention,
 )
 
@@ -124,6 +125,7 @@ def evaluate_phase2(rows: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, An
             "evidence_validity": supported_claims / claims if claims else None,
             "delegation_share": delegated_subtasks / total_subtasks if total_subtasks else 0.0,
             "failures": sum(bool(item.get("error")) for item in items),
+            "mean_latency_ms": mean(float(item.get("latency_ms", 0.0)) for item in items),
         }
     cloud = summaries["cloud-only"]
     for system, summary in summaries.items():
@@ -134,6 +136,22 @@ def evaluate_phase2(rows: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, An
         summary["cloud_token_reduction"] = cloud_token_reduction(
             summary["cloud_tokens"], cloud["cloud_tokens"]
         )
+    frontier = set(
+        pareto_frontier(
+            [
+                {
+                    "system": system,
+                    "quality": summary["mean_f1"],
+                    "cost": summary["total_cost_usd"],
+                    "cloud_tokens": summary["cloud_tokens"],
+                    "latency": summary["mean_latency_ms"],
+                }
+                for system, summary in summaries.items()
+            ]
+        )
+    )
+    for system, summary in summaries.items():
+        summary["pareto_efficient"] = system in frontier
     return summaries
 
 
@@ -141,20 +159,32 @@ def render_phase2_report(
     summaries: Mapping[str, Mapping[str, Any]],
     *,
     source_label: str = "deterministic-cloud + real-local smoke data",
+    title: str = "Phase 2 paired pilot report",
+    scope_note: str = (
+        "This is a connectivity and harness smoke result, not a model-quality claim or a final "
+        "QASPER result."
+    ),
+    advance_note: str = (
+        "Advance beyond smoke testing only after frozen, paired validation tasks and failure "
+        "audits are recorded."
+    ),
+    uncertainty: Mapping[str, Any] | None = None,
+    sensitivity: Mapping[str, Any] | None = None,
+    failure_audit: Mapping[str, int] | None = None,
 ) -> str:
     """Render a stable Markdown report with an explicit non-generalization label."""
     if set(summaries) != REQUIRED_SYSTEMS:
         raise ValueError("report requires summaries for all three paired systems")
     lines = [
-        "# Phase 2 paired pilot report",
+        f"# {title}",
         "",
         f"> Data source: **{source_label}**.",
-        "> This is a connectivity and harness smoke result, not a model-quality claim or a final QASPER result.",
+        f"> {scope_note}",
         "",
         "## Results",
         "",
-        "| System | N | F1 | EM | Quality retention | Cloud-token reduction | Total cost | Cost reduction | Delegation share | Citation validity | Evidence validity | Cost/success |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| System | N | Failures | F1 | EM | Quality retention | Cloud-token reduction | Total cost | Cost reduction | Delegation share | Citation validity | Evidence validity | Cost/success |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for system in SYSTEM_ORDER:
         item = summaries[system]
@@ -166,7 +196,7 @@ def render_phase2_report(
         cps = item["cost_per_success_usd"]
         cps_text = "∞" if cps == float("inf") else f"${float(cps):.6f}"
         lines.append(
-            f"| {system} | {item['n']} | {float(item['mean_f1']):.3f} | "
+            f"| {system} | {item['n']} | {item['failures']} | {float(item['mean_f1']):.3f} | "
             f"{float(item['mean_em']):.3f} | {rate('quality_retention')} | "
             f"{rate('cloud_token_reduction')} | ${float(item['total_cost_usd']):.6f} | "
             f"{rate('cost_reduction')} | {rate('delegation_share')} | "
@@ -185,16 +215,98 @@ def render_phase2_report(
         if cost_change >= 0
         else f"increased total configured cost by {-cost_change:.1%}"
     )
+    pareto_finding = (
+        "is on the measured quality/cost/cloud-token/latency Pareto frontier"
+        if bool(colmo.get("pareto_efficient"))
+        else "is dominated on measured quality, cost, cloud tokens, and latency by another system"
+    )
     lines.extend(
         [
             "",
             "## Interpretation guardrails",
             "",
             f"- Static COLMo delegated {float(colmo['delegation_share']):.1%} of recorded subtasks.",
-            f"- Against this deterministic control, static COLMo {token_finding} and {cost_finding}; this is an observed smoke result, not a savings claim.",
+            f"- Against this deterministic control, static COLMo {token_finding} and {cost_finding}; this is an observed paired result, not a general savings claim.",
+            f"- Static COLMo {pareto_finding}.",
             "- Validity rates are deterministic source-link checks; they are not semantic entailment judgments.",
-            "- Advance beyond smoke testing only after frozen, paired validation tasks and failure audits are recorded.",
-            "",
+            f"- {advance_note}",
         ]
     )
+    if uncertainty is not None:
+        estimates = uncertainty["estimates"]
+
+        def interval(name: str, *, percent: bool = False, digits: int = 2) -> str:
+            item = estimates[name]
+            estimate = item["estimate"]
+            low = item["ci95_low"]
+            high = item["ci95_high"]
+            if estimate is None or low is None or high is None:
+                return "N/A"
+            scale = 100.0 if percent else 1.0
+            suffix = "%" if percent else ""
+            return (
+                f"{float(estimate) * scale:.{digits}f}{suffix} "
+                f"[{float(low) * scale:.{digits}f}{suffix}, "
+                f"{float(high) * scale:.{digits}f}{suffix}]"
+            )
+
+        lines.extend(
+            [
+                "",
+                "## Paired uncertainty",
+                "",
+                (
+                    f"Percentile 95% intervals from {int(uncertainty['samples']):,} seeded "
+                    f"resamples of {int(uncertainty['clusters'])} document clusters. Deltas are "
+                    "static COLMo minus cloud-only; failures remain in the sample."
+                ),
+                "",
+                "| Estimand | Estimate [95% CI] | Favorable direction |",
+                "|---|---:|---|",
+                f"| F1 delta | {interval('f1_delta', digits=3)} | Higher |",
+                f"| Quality retention | {interval('quality_retention', percent=True)} | Higher |",
+                f"| Cost delta (USD/task) | {interval('cost_delta_usd', digits=6)} | Lower |",
+                f"| Cloud-token delta (tokens/task) | {interval('cloud_token_delta', digits=1)} | Lower |",
+                f"| Model-latency delta (ms/task) | {interval('latency_delta_ms', digits=1)} | Lower |",
+            ]
+        )
+    if failure_audit:
+        lines.extend(["", "## Failure audit", ""])
+        for key, count in sorted(failure_audit.items()):
+            lines.append(f"- `{key}`: {count}")
+    if sensitivity is not None:
+        lines.extend(
+            [
+                "",
+                "## Local-compute price sensitivity",
+                "",
+                "Measured local inference time is repriced; cloud token charges are held fixed.",
+                "",
+                "| Local GPU-hour rate | Cloud-only cost | Static COLMo cost | Cost reduction |",
+                "|---:|---:|---:|---:|",
+            ]
+        )
+        baseline = str(sensitivity["baseline"])
+        candidate = str(sensitivity["candidate"])
+        for scenario in sensitivity["scenarios"]:
+            totals = scenario["system_total_cost_usd"]
+            reduction = scenario["candidate_cost_reduction"]
+            reduction_text = "N/A" if reduction is None else f"{float(reduction):.1%}"
+            lines.append(
+                f"| ${float(scenario['gpu_hour_rate_usd']):.2f} | "
+                f"${float(totals[baseline]):.6f} | ${float(totals[candidate]):.6f} | "
+                f"{reduction_text} |"
+            )
+        break_even = sensitivity["candidate_break_even_gpu_hour_usd"]
+        if break_even is None:
+            break_even_text = "undefined because no local runtime was recorded"
+        elif float(break_even) < 0.0:
+            break_even_text = (
+                f"${float(break_even):.2f}/GPU-hour, so no nonnegative local-compute price "
+                "breaks even under this cloud-token pattern"
+            )
+        else:
+            break_even_text = f"${float(break_even):.2f}/GPU-hour"
+        lines.extend(["", f"Static COLMo break-even rate: **{break_even_text}**."])
+    lines.append("")
     return "\n".join(lines)

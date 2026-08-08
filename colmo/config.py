@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -11,6 +13,19 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class ConfigModel(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+
+class ModelProvider(StrEnum):
+    OPENAI = "openai"
+    OPENAI_COMPATIBLE = "openai_compatible"
+    DETERMINISTIC = "deterministic"
+    MOCK = "mock"
+
+
+class ChunkingStrategy(StrEnum):
+    FIXED_TOKEN = "fixed_token"
+    SECTION = "section"
+    SEMANTIC = "semantic"
 
 
 class GenerationConfig(ConfigModel):
@@ -22,7 +37,7 @@ class GenerationConfig(ConfigModel):
 
 class ModelConfig(ConfigModel):
     name: str | None = None
-    provider: str = Field(default="openai_compatible", min_length=1)
+    provider: ModelProvider = ModelProvider.OPENAI_COMPATIBLE
     model: str = Field(min_length=1)
     base_url: str | None = None
     api_key_env: str | None = None
@@ -33,11 +48,16 @@ class ModelConfig(ConfigModel):
     pricing_method: str | None = None
     gpu_hour_cost: float | None = Field(default=None, ge=0.0)
     pricing_key: str | None = None
+    model_revision: str | None = None
+    serving_engine: str | None = None
+    quantization: str | None = None
+    context_window_tokens: int | None = Field(default=None, gt=0)
+    hardware: str | None = None
     extra_body: dict[str, Any] = Field(default_factory=dict)
 
 
 class ChunkingConfig(ConfigModel):
-    strategy: str = Field(default="fixed_token", min_length=1)
+    strategy: ChunkingStrategy = ChunkingStrategy.FIXED_TOKEN
     chunk_size_tokens: int = Field(default=1500, gt=0)
     overlap_tokens: int = Field(default=200, ge=0)
 
@@ -75,6 +95,7 @@ class ExperimentConfig(ConfigModel):
     log_dir: str = "results/logs"
     trials: int = Field(default=1, gt=0)
     max_task_budget_usd: float | None = Field(default=None, ge=0.0)
+    deterministic_timestamp: datetime | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -102,7 +123,7 @@ class AppConfig(ConfigModel):
     chunking: ChunkingConfig = Field(default_factory=ChunkingConfig)
     cloud_mini: ModelConfig | None = None
     local_ablations: list[ModelConfig] = Field(default_factory=list)
-    config_version: str = "1"
+    config_version: Literal["1"] = "1"
 
 
 def load_app_config(path: str | Path) -> AppConfig:

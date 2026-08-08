@@ -54,7 +54,8 @@ class StaticSupervisorMockAdapter(DeterministicMockAdapter):
                 }
             )
         else:
-            matched_key, selected = self._select_response(joined)
+            selected_key, selected = self._select_response(joined)
+            matched_key = selected_key or "default"
             content = selected
 
         self.calls.append(MockCall(tuple(messages), config, matched_key))

@@ -1,0 +1,129 @@
+{
+  "manifest_version": "colmo-run-manifest-v1",
+  "created_at": "2026-08-08T05:44:47.047257Z",
+  "experiment_id": "phase1-five-task",
+  "command": "uv run colmo phase1-demo",
+  "selected_systems": [
+    "cloud-only",
+    "local-only"
+  ],
+  "source": {
+    "git_commit": "3814a3cb82315673142417282e4f839ef9522eb4",
+    "dirty": true,
+    "source_state_sha256": "5bd59fc763c1a0724514cfe603e183bdb58ce75cb52fa8ae4f053fd7eab7ae17"
+  },
+  "runtime": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit"
+  },
+  "inputs": {
+    "config": {
+      "path": "configs/experiments/phase1-five-task.yaml",
+      "sha256": "ea8e88466dc133a49db45b3e5f70ec25c1c041c85bcef0a477e6e06ed4a2d717"
+    },
+    "pricing": {
+      "path": "configs/pricing/phase1.yaml",
+      "sha256": "72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72"
+    },
+    "dataset": {
+      "path": "tests/fixtures/phase1_tasks.jsonl",
+      "sha256": "943354c22fd3aa6651a45e880d5cec995c4595c28bb0954a7eadadfa345796d9"
+    },
+    "dependency_lock": {
+      "path": "uv.lock",
+      "sha256": "ce7004e67410c111ec9ba18868315fbec56e1b4b6ab5016e5c6a248a2167109d"
+    }
+  },
+  "prompt_version": "v1",
+  "prompt_bundle_sha256": "a42c1376b84388d21b595c0a940e6791646817a13b67b5cdbb92e3fca26627e5",
+  "config": {
+    "cloud": {
+      "name": null,
+      "provider": "mock",
+      "model": "deterministic-cloud",
+      "base_url": null,
+      "api_key_env": null,
+      "max_tokens": null,
+      "input_cost_per_1m": null,
+      "output_cost_per_1m": null,
+      "cached_input_cost_per_1m": null,
+      "pricing_method": null,
+      "gpu_hour_cost": null,
+      "pricing_key": "cloud_supervisor",
+      "model_revision": null,
+      "serving_engine": null,
+      "quantization": null,
+      "context_window_tokens": null,
+      "hardware": null,
+      "extra_body": {}
+    },
+    "local": {
+      "name": null,
+      "provider": "mock",
+      "model": "deterministic-local",
+      "base_url": null,
+      "api_key_env": null,
+      "max_tokens": null,
+      "input_cost_per_1m": null,
+      "output_cost_per_1m": null,
+      "cached_input_cost_per_1m": null,
+      "pricing_method": "gpu_runtime",
+      "gpu_hour_cost": 1.5,
+      "pricing_key": "local_worker",
+      "model_revision": null,
+      "serving_engine": null,
+      "quantization": null,
+      "context_window_tokens": null,
+      "hardware": null,
+      "extra_body": {}
+    },
+    "experiment": {
+      "experiment_id": "phase1-five-task",
+      "seed": 42,
+      "generation": {
+        "temperature": 0.0,
+        "max_tokens": 128,
+        "top_p": null,
+        "seed": 42
+      },
+      "temperature": null,
+      "max_tokens": null,
+      "max_retries": 0,
+      "max_spot_checks": 0,
+      "timeout_seconds": 30.0,
+      "prompt_version": "v1",
+      "router_version": "baseline-none",
+      "cache_path": null,
+      "log_dir": "experiments/phase1-five-task/traces",
+      "trials": 1,
+      "max_task_budget_usd": null,
+      "deterministic_timestamp": "2026-07-26T00:00:00Z"
+    },
+    "data": {
+      "dataset": "colmo-phase1-fixture",
+      "dataset_version": "1",
+      "preprocessing_version": "1",
+      "split_manifest": null,
+      "domain_b_path": "tests/fixtures/phase1_tasks.jsonl",
+      "pilot_size": 5,
+      "full_size": 5,
+      "canary_rate": 0.0
+    },
+    "chunking": {
+      "strategy": "fixed_token",
+      "chunk_size_tokens": 256,
+      "overlap_tokens": 32
+    },
+    "cloud_mini": null,
+    "local_ablations": [],
+    "config_version": "1"
+  },
+  "served_model_identities": {
+    "cloud": [
+      "deterministic-cloud"
+    ],
+    "local": [
+      "deterministic-local"
+    ]
+  }
+}

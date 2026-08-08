@@ -2,20 +2,32 @@ from __future__ import annotations
 
 import time
 
-from colmo.harness.adapters.base import Message
-from colmo.systems.base import BaseSystem
+from colmo.data.canary import DocExample
+from colmo.harness.accounting import AccountingLogger
+from colmo.harness.adapters.base import Message, SynchronousModelClient
+from colmo.harness.prompts import PromptLoader
+from colmo.systems.base import BaseSystem, SystemResult
+from colmo.systems.colmo_v0 import normalize_legacy_subtasks
 
 
 class CloudMiniWorkersSystem(BaseSystem):
-    """Frontier decomposes; cloud-mini executes subtasks (privacy control)."""
+    """Frontier decomposes; cheap cloud workers execute subtasks as a cost control."""
 
     name = "cloud-mini-workers"
 
-    def __init__(self, cloud, local, cloud_mini, prompts, logger, temperature=0.0):
+    def __init__(
+        self,
+        cloud: SynchronousModelClient,
+        local: SynchronousModelClient,
+        cloud_mini: SynchronousModelClient,
+        prompts: PromptLoader,
+        logger: AccountingLogger,
+        temperature: float = 0.0,
+    ) -> None:
         super().__init__(cloud, local, prompts, logger, temperature)
         self.cloud_mini = cloud_mini
 
-    def run(self, example):
+    def run(self, example: DocExample) -> SystemResult:
         self._reset_counters()
         start = time.perf_counter()
 
@@ -23,7 +35,7 @@ class CloudMiniWorkersSystem(BaseSystem):
         decompose_prompt = self.prompts.render(
             "decompose",
             question=example.question,
-            num_chunks=len(example.chunks),
+            num_chunks=str(len(example.chunks)),
             chunk_titles=chunk_titles,
         )
         decomp = self._cloud_call(
@@ -33,9 +45,11 @@ class CloudMiniWorkersSystem(BaseSystem):
             source_texts=[chunk_titles],
             canaries=example.canaries,
         )
-        subtasks = self._parse_json(decomp.content).get("subtasks", [])
+        subtasks = normalize_legacy_subtasks(
+            self._parse_json(decomp.content).get("subtasks", [])
+        )
 
-        results = []
+        results: list[str] = []
         for st in subtasks:
             chunk = next(
                 (c for c in example.chunks if c["id"] == st["chunk_id"]),
@@ -73,7 +87,7 @@ class CloudMiniWorkersSystem(BaseSystem):
             canaries=example.canaries,
         )
         try:
-            answer = self._parse_json(synth.content).get("answer", synth.content)
+            answer = str(self._parse_json(synth.content).get("answer", synth.content))
         except (ValueError, TypeError, AttributeError, IndexError):
             answer = synth.content
         return self._finalize(example, answer, start)

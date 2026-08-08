@@ -1,0 +1,138 @@
+{
+  "manifest_version": "colmo-run-manifest-v1",
+  "created_at": "2026-08-08T05:44:42.478539Z",
+  "experiment_id": "phase2-gx10-smoke",
+  "command": "uv run colmo phase2-run --config configs/experiments/phase2-gx10-smoke.yaml --output-dir experiments/phase2-gx10-smoke --report reports/phase2_gx10_smoke.md --resume",
+  "selected_systems": [
+    "cloud-only",
+    "local-only",
+    "static-colmo"
+  ],
+  "source": {
+    "git_commit": "3814a3cb82315673142417282e4f839ef9522eb4",
+    "dirty": true,
+    "source_state_sha256": "5bd59fc763c1a0724514cfe603e183bdb58ce75cb52fa8ae4f053fd7eab7ae17"
+  },
+  "runtime": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit"
+  },
+  "inputs": {
+    "config": {
+      "path": "configs/experiments/phase2-gx10-smoke.yaml",
+      "sha256": "53a527d76535c0c966ab14571d6fd038e49552766f0bd0ee17777162ba31ee9e"
+    },
+    "pricing": {
+      "path": "configs/pricing/phase1.yaml",
+      "sha256": "72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72"
+    },
+    "dataset": {
+      "path": "tests/fixtures/phase1_tasks.jsonl",
+      "sha256": "943354c22fd3aa6651a45e880d5cec995c4595c28bb0954a7eadadfa345796d9"
+    },
+    "dependency_lock": {
+      "path": "uv.lock",
+      "sha256": "ce7004e67410c111ec9ba18868315fbec56e1b4b6ab5016e5c6a248a2167109d"
+    },
+    "split_manifest": {
+      "path": "tests/fixtures/phase1_manifest.json",
+      "sha256": "ad70da5b7fc0936cd657498beb310d19601d0565c12dc1a06bfd32511cd94e92"
+    }
+  },
+  "prompt_version": "phase2-v1",
+  "prompt_bundle_sha256": "8a1bb22a7289a41bfb6d419de82045cb85434fb6a44f4b0fd630c85f4316d379",
+  "config": {
+    "cloud": {
+      "name": null,
+      "provider": "deterministic",
+      "model": "deterministic-cloud-supervisor",
+      "base_url": null,
+      "api_key_env": null,
+      "max_tokens": null,
+      "input_cost_per_1m": null,
+      "output_cost_per_1m": null,
+      "cached_input_cost_per_1m": null,
+      "pricing_method": null,
+      "gpu_hour_cost": null,
+      "pricing_key": "cloud_supervisor",
+      "model_revision": null,
+      "serving_engine": null,
+      "quantization": null,
+      "context_window_tokens": null,
+      "hardware": null,
+      "extra_body": {}
+    },
+    "local": {
+      "name": null,
+      "provider": "openai_compatible",
+      "model": "qwen36-ultimate",
+      "base_url": "http://100.82.97.34:8000/v1",
+      "api_key_env": "LOCAL_API_KEY",
+      "max_tokens": 1024,
+      "input_cost_per_1m": null,
+      "output_cost_per_1m": null,
+      "cached_input_cost_per_1m": null,
+      "pricing_method": "gpu_runtime",
+      "gpu_hour_cost": 1.5,
+      "pricing_key": "local_worker",
+      "model_revision": "not-exposed-by-serving-endpoint",
+      "serving_engine": "vllm-0.24.0+aeon.sm121a.dflash",
+      "quantization": "not-reported",
+      "context_window_tokens": 229376,
+      "hardware": "NVIDIA DGX Spark (user-operated)",
+      "extra_body": {
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      }
+    },
+    "experiment": {
+      "experiment_id": "phase2-gx10-smoke",
+      "seed": 42,
+      "generation": {
+        "temperature": 0.0,
+        "max_tokens": 1024,
+        "top_p": null,
+        "seed": 42
+      },
+      "temperature": null,
+      "max_tokens": null,
+      "max_retries": 0,
+      "max_spot_checks": 0,
+      "timeout_seconds": 180.0,
+      "prompt_version": "phase2-v1",
+      "router_version": "static-v1",
+      "cache_path": null,
+      "log_dir": "experiments/phase2-gx10-smoke/traces",
+      "trials": 1,
+      "max_task_budget_usd": null,
+      "deterministic_timestamp": null
+    },
+    "data": {
+      "dataset": "colmo-phase1-fixture",
+      "dataset_version": "1",
+      "preprocessing_version": "1",
+      "split_manifest": "tests/fixtures/phase1_manifest.json",
+      "domain_b_path": "tests/fixtures/phase1_tasks.jsonl",
+      "pilot_size": 5,
+      "full_size": 5,
+      "canary_rate": 0.0
+    },
+    "chunking": {
+      "strategy": "fixed_token",
+      "chunk_size_tokens": 256,
+      "overlap_tokens": 32
+    },
+    "cloud_mini": null,
+    "local_ablations": [],
+    "config_version": "1"
+  },
+  "served_model_identities": {
+    "cloud": [
+      "deterministic-cloud-supervisor"
+    ],
+    "local": [
+      "aeon"
+    ]
+  }
+}

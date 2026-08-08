@@ -15,5 +15,7 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen --extra dev --python 3.12
       - run: uv run ruff check colmo tests scripts
+      - run: uv run mypy
       - run: uv run pytest -q
       - run: uv run colmo phase1-demo --output-dir /tmp/colmo-phase1 --report /tmp/colmo-report.md
+      - run: uv build

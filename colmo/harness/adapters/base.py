@@ -49,3 +49,29 @@ class ModelClient(Protocol):
         config: GenerationConfig,
     ) -> ModelResponse:
         ...
+
+
+@runtime_checkable
+class SynchronousModelClient(Protocol):
+    """Legacy synchronous adapter interface used by the Phase 1 systems."""
+
+    model: str
+
+    def complete(
+        self,
+        messages: list[Message],
+        temperature: float = 0.0,
+        response_format: dict[str, Any] | None = None,
+        cache_namespace: str = "",
+    ) -> LLMResponse: ...
+
+    def build_payload(
+        self,
+        messages: list[Message],
+        temperature: float = 0.0,
+        response_format: dict[str, Any] | None = None,
+    ) -> dict[str, Any]: ...
+
+    def serialize_payload(self, payload: dict[str, Any]) -> bytes: ...
+
+    def estimate_cost(self, response: LLMResponse) -> float: ...

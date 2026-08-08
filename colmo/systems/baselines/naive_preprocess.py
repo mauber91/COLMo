@@ -2,14 +2,15 @@ from __future__ import annotations
 
 import time
 
+from colmo.data.canary import DocExample
 from colmo.harness.adapters.base import Message
-from colmo.systems.base import BaseSystem
+from colmo.systems.base import BaseSystem, SystemResult
 
 
 class NaivePreprocessSystem(BaseSystem):
     name = "naive-preprocess"
 
-    def run(self, example):
+    def run(self, example: DocExample) -> SystemResult:
         self._reset_counters()
         start = time.perf_counter()
 

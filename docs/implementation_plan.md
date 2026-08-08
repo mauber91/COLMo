@@ -1,42 +1,70 @@
 # COLMo implementation plan
 
-The work is intentionally staged around the research claim: establish matched, reproducible baselines before adding delegation complexity.
+The implementation is staged around falsifiable experiment gates. A phase is
+not complete because code exists; it is complete when its artifact answers the
+phase question with matched controls and auditable failures.
 
-## Phase 1 — delivered
+## Phase 1 — harness validity (delivered)
 
-1. Keep the existing compact package structure while adding explicit domain, configuration, pricing, evaluation, and CLI boundaries.
-2. Normalize tasks with Pydantic schemas for documents, evidence, citations, delegated work, verification, traces, and complete run records.
-3. Validate experiment and pricing configuration before model construction.
-4. Provide a provider-neutral asynchronous `ModelClient` protocol while retaining synchronous compatibility with the current systems.
-5. Replace cache-sensitive dry-run behavior with programmable deterministic mock clients and failure scenarios.
-6. Account separately for cloud input/output and local input/output, plus cloud token cost and local GPU-runtime cost.
-7. Implement exact-match/F1 and the specified quality, cost, cloud-token, verification, escalation, successful-task, and Pareto formulas.
-8. Run a fixed five-task cloud-only/local-only experiment and generate paired JSON, JSONL traces, and a Markdown report.
+1. Normalize tasks, documents, evidence, citations, traces, and run records with
+   strict schemas.
+2. Validate configuration and versioned pricing before model construction.
+3. Share one asynchronous model-client contract across deterministic, cloud,
+   and local adapters.
+4. Account separately for cloud input/output and local measured runtime.
+5. Make dry runs independent of live caches and provider state.
+6. Produce paired deterministic rows, call traces, manifests, and a report.
+7. Gate the repository with Ruff, strict mypy, pytest, deterministic E2E, and
+   wheel/source-distribution builds.
 
-## Phase 2 — active
+## Phase 2 — real-local static delegation (diagnostic complete; policy rejected)
 
-Delivered engineering:
+Delivered:
 
-1. Publish a checksummed, document-disjoint QASPER development/validation/frozen-test manifest (84/30/36 tasks).
-2. Run cloud-only and local-only baselines through normalized `Task`, `TraceEvent`, and `RunRecord` contracts.
-3. Implement static delegation: cloud plans from metadata, the GX10 reads token chunks locally, and cloud synthesis receives only answers plus canonical source locators.
-4. Require structured local findings with exact evidence and validated document/chunk citations.
-5. Record per-stage cloud/local tokens, configured cost, latency, structured-output validity, request hashes, and exact full-source bytes crossing the cloud boundary.
-6. Complete a five-task GX10 smoke using the `qwen36-ultimate` alias (served as `aeon`) with zero protocol or structured-output failures.
+1. Freeze document-disjoint QASPER development/validation/test memberships.
+2. Preserve multi-gold answers, answer kinds, evidence, and unanswerable tasks.
+3. Select a seeded 20-task development diagnostic with one question per paper
+   across answer-kind, length, and evidence strata.
+4. Run paired deterministic ceiling, real local-only, and static COLMo systems.
+5. Validate exact document/chunk/evidence citations and retain failures.
+6. Record stage tokens, configured costs, latency, source-boundary hashes, and
+   provider-reported model identities.
+7. Add per-cell checkpoints with config/data provenance and resumable execution.
+8. Add paired document-cluster intervals, price sensitivity, break-even, and
+   four-axis Pareto analysis.
 
-The smoke uses a deterministic cloud supervisor to isolate the real GX10 integration. It is not a live-cloud quality comparison or a final QASPER result. On this deliberately small fixture, static COLMo retained 47.8% of the deterministic ceiling F1, increased cloud tokens by 78.7%, and increased configured total cost by 408.7%. These measurements identify optimization work; they are not a savings claim.
+Decision: **do not advance static COLMo to the frozen test split.** It retains
+29.3% of the gold ceiling's F1 and is dominated by local-only on quality,
+configured cost, cloud units, and latency. The supervisor must add corrective
+capability before scale-up.
 
-## Phase 2 exit gates before Phase 3
+## Phase 3 — live-cloud corrective intervention
 
-1. Configure a live cloud supervisor and confirm its immutable model/provider identity.
-2. Run a 20–30 task development pilot stratified by document length, answer kind, and evidence count using the committed document-level split.
-3. Reduce or justify planner/synthesis overhead against the matched live cloud-only baseline and enforce a per-task budget.
-4. Audit request-boundary traces, citation normalization, and representative failures; retain all failed tasks in aggregates.
-5. Freeze the Phase 2 prompt/config/pricing snapshot and record a go/no-go decision for verification and escalation.
+Required exit gates:
 
-## Prioritized Phase 3 work
+1. Pin a live cloud model/provider revision and record provider-reported tokens,
+   latency, and a dated pricing source on the same 20 tasks.
+2. Freeze the initial local responses so unverified, verified, retry, and
+   escalation conditions replay identical worker outputs.
+3. Implement typed verifier decisions and bounded cited-span context; distinguish
+   deterministic locator validity from semantic support.
+4. Label all natural pilot errors and verifier outcomes: false accept, false
+   reject, correct rejection, corrected retry, escalation, and operational
+   failure.
+5. Enforce task/stage budgets and retain all failed tasks in primary aggregates.
+6. Demonstrate that at least one corrective policy is nondominated on a
+   quality–cost–latency axis before any test access.
 
-1. Add typed verifier decisions, targeted escalation, retry/timeout policies, and failure taxonomy labels.
-2. Compare unverified static COLMo with deterministic, local, and cloud-verifier policies on the same development tasks.
-3. Add evidence/citation grading, failure-inclusive aggregation, and verifier precision/recall.
-4. Tune only on development/validation; keep the frozen test manifest unopened until the final evaluation phase.
+## Phase 4 — generalization
+
+Only after Phase 3 passes:
+
+1. Add a second long-document dataset with materially different answer and
+   document characteristics.
+2. Compare at least two immutable local worker revisions/capability levels.
+3. Run a repeatability subset despite temperature zero and interleave systems to
+   reduce endpoint drift.
+4. Freeze the complete run matrix, analysis code, prompts, pricing, and serving
+   provenance before the final validation run.
+5. Open the frozen test membership once for the final experiment and publish all
+   pre-registered outcomes, including negative ones.

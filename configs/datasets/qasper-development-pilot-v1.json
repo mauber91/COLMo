@@ -1,0 +1,152 @@
+{
+  "format_version": "qasper-development-pilot-v1",
+  "split": "development",
+  "seed": 42,
+  "requested_size": 20,
+  "selected_size": 20,
+  "source_sha256": "2ae7ee62a65b1c4225791c70de80c2aad4e8998cf1fd4f09a53103db4f21af93",
+  "split_manifest_sha256": "0d8ffd7b45697b00ee8cae9b2604cd4fd144a436dcc9843e40d5f88c9c573b65",
+  "tasks": [
+    {
+      "task_id": "1609.00559_4dcf67b5e7bd1422e7e70c657f6eacccd8de06d3",
+      "document_id": "1609.00559",
+      "answer_kind": "free_form+unanswerable",
+      "length_bucket": "long",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1610.07809_2a3e36c220e7b47c1b652511a4fdd7238a74a68f",
+      "document_id": "1610.07809",
+      "answer_kind": "extractive",
+      "length_bucket": "short",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1612.08205_935d6a6187e6a0c9c0da8e53a42697f853f5c248",
+      "document_id": "1612.08205",
+      "answer_kind": "extractive",
+      "length_bucket": "long",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1706.01678_a6a48de63c1928238b37c2a01c924b852fe752f8",
+      "document_id": "1706.01678",
+      "answer_kind": "extractive",
+      "length_bucket": "medium",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1708.01464_0752d71a0a1f73b3482a888313622ce9e9870d6e",
+      "document_id": "1708.01464",
+      "answer_kind": "extractive",
+      "length_bucket": "medium",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1709.07814_1b23c4535a6c10eb70bbc95313c465e4a547db5e",
+      "document_id": "1709.07814",
+      "answer_kind": "extractive+free_form",
+      "length_bucket": "short",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1805.06966_7006c66a15477b917656f435d66f63760d33a304",
+      "document_id": "1805.06966",
+      "answer_kind": "free_form",
+      "length_bucket": "long",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1806.03125_440faf8d0af8291d324977ad0f68c8d661fe365e",
+      "document_id": "1806.03125",
+      "answer_kind": "extractive+free_form",
+      "length_bucket": "long",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1901.01010_c9bc6f53b941863e801280343afa14248521ce43",
+      "document_id": "1901.01010",
+      "answer_kind": "extractive+free_form",
+      "length_bucket": "medium",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1904.04358_c7b6e6cb997de1660fd24d31759fe6bb21c7863f",
+      "document_id": "1904.04358",
+      "answer_kind": "extractive+unanswerable",
+      "length_bucket": "short",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1904.07904_7ee5c45b127fb284a4a9e72bb9b980a602f7445a",
+      "document_id": "1904.07904",
+      "answer_kind": "extractive+unanswerable",
+      "length_bucket": "short",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1906.10225_867290103f762e1ddfa6f2ea30dd0a327f595182",
+      "document_id": "1906.10225",
+      "answer_kind": "free_form",
+      "length_bucket": "short",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1909.02027_cfcdd73e712caf552ba44d0aa264d8dace65a589",
+      "document_id": "1909.02027",
+      "answer_kind": "free_form",
+      "length_bucket": "short",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1909.02304_5a22293b055f5775081d6acdc0450f7bd5f5de04",
+      "document_id": "1909.02304",
+      "answer_kind": "extractive+unanswerable",
+      "length_bucket": "long",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "1910.03634_72e4e26d0dd79c590c28b10938952a9f9497ff1e",
+      "document_id": "1910.03634",
+      "answer_kind": "extractive",
+      "length_bucket": "short",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1910.14537_fabcd71644bb63559d34b38d78f6ef87c256d475",
+      "document_id": "1910.14537",
+      "answer_kind": "free_form",
+      "length_bucket": "medium",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1912.10011_79a44a68bb57b375d8a57a0a7f522d33476d9f33",
+      "document_id": "1912.10011",
+      "answer_kind": "extractive",
+      "length_bucket": "long",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "1912.13337_75ff6e425ce304a35f18c0230c0d13d3913a31a9",
+      "document_id": "1912.13337",
+      "answer_kind": "unanswerable+yes_no",
+      "length_bucket": "long",
+      "evidence_bucket": "one"
+    },
+    {
+      "task_id": "2002.01984_9ec1f88ceec84a10dc070ba70e90a792fba8ce71",
+      "document_id": "2002.01984",
+      "answer_kind": "extractive+free_form",
+      "length_bucket": "long",
+      "evidence_bucket": "multiple"
+    },
+    {
+      "task_id": "2002.02070_f88036174b4a0dbf4fe70ddad884d16082c5748d",
+      "document_id": "2002.02070",
+      "answer_kind": "unanswerable+yes_no",
+      "length_bucket": "short",
+      "evidence_bucket": "multiple"
+    }
+  ],
+  "manifest_sha256": "af2f6bef1c4fa8f84c2aa109ee738dad8deb18d3d44a68f3749a1f221b0df12e"
+}

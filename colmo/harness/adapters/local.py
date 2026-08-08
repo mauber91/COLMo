@@ -1,8 +1,13 @@
 from __future__ import annotations
 
 import os
+from typing import TYPE_CHECKING, Any
 
+from colmo.harness.adapters.base import LLMResponse, Message
 from colmo.harness.adapters.cloud import CloudAdapter
+
+if TYPE_CHECKING:
+    from colmo.harness.cache import ResponseCache
 
 
 class LocalAdapter(CloudAdapter):
@@ -13,13 +18,13 @@ class LocalAdapter(CloudAdapter):
         model: str,
         base_url: str,
         api_key_env: str = "LOCAL_API_KEY",
-        cache=None,
+        cache: ResponseCache | None = None,
         dry_run: bool = False,
         max_tokens: int | None = None,
         timeout_seconds: float = 120.0,
         gpu_hour_cost: float = 0.0,
-        extra_body: dict | None = None,
-    ):
+        extra_body: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(
             model=model,
             api_key_env=api_key_env,
@@ -40,11 +45,11 @@ class LocalAdapter(CloudAdapter):
         self.role = "local"
         self.gpu_hour_cost = gpu_hour_cost
 
-    def estimate_cost(self, response):
+    def estimate_cost(self, response: LLMResponse) -> float:
         """Estimate local cost from measured inference time under a GPU-hour scenario."""
         return response.latency_ms / 3_600_000 * self.gpu_hour_cost
 
-    def _mock_response(self, messages):
+    def _mock_response(self, messages: list[Message]) -> LLMResponse:
         resp = super()._mock_response(messages)
         resp.content = resp.content.replace("dry-run", "local-dry-run")
         return resp

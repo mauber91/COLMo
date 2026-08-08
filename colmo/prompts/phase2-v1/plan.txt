@@ -1,0 +1,6 @@
+Return JSON only. Decompose the question into concise evidence-extraction jobs. You may use only these document IDs; do not request source text. At most {max_subtasks} jobs.
+
+Schema: {{"subtasks":[{{"subtask_id":"s1","instruction":"...","document_ids":["doc"]}}]}}
+
+Question: {question}
+Documents: {documents_json}

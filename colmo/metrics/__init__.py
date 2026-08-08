@@ -61,13 +61,6 @@ def canary_leakage_rate(leaked: list[str], injected: list[str]) -> float:
     return len(set(leaked)) / len(set(injected))
 
 
-def cost_reduction_ratio(baseline_cloud_tokens: int, system_cloud_tokens: int) -> float:
-    """Deprecated inverse token ratio kept for compatibility with early results."""
-    if system_cloud_tokens == 0:
-        return float("inf")
-    return baseline_cloud_tokens / system_cloud_tokens
-
-
 def _relative_reduction(baseline: float, candidate: float, *, metric: str) -> float:
     """Return ``1 - candidate / baseline`` with an explicit zero-baseline policy."""
     if baseline <= 0:

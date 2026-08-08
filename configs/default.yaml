@@ -1,62 +1,57 @@
-# Cloud supervisor (frontier API)
-cloud:
-  provider: openai          # openai | anthropic
-  model: gpt-4o
-  api_key_env: OPENAI_API_KEY
-  base_url: null            # override for Azure/proxy
-  input_cost_per_1m: 2.50
-  output_cost_per_1m: 10.00
-  cached_input_cost_per_1m: 1.25
+# Copy this file to configs/local.yaml (gitignored) and edit the local block.
+# This template runs the deterministic-cloud Phase 2 diagnostic; it is not a
+# live cloud-provider configuration.
 
-# Local worker on DGX Spark (OpenAI-compatible endpoint, e.g. vLLM over Tailscale)
+config_version: "1"
+
+cloud:
+  provider: deterministic
+  model: deterministic-gold-ceiling
+  pricing_key: cloud_supervisor
+
 local:
   provider: openai_compatible
-  model: qwen36-ultimate          # curl http://<spark-ip>:8000/v1/models
+  model: replace-with-served-model-alias
   base_url: http://127.0.0.1:8000/v1
-  api_key_env: LOCAL_API_KEY      # often "EMPTY" for vLLM
+  api_key_env: LOCAL_API_KEY
+  max_tokens: 768
   pricing_method: gpu_runtime
-  gpu_hour_cost: 1.50             # explicit replaceable evaluation scenario
-  max_tokens: 8192                # reasoning models need headroom
-  extra_body:
-    chat_template_kwargs:
-      enable_thinking: false
+  gpu_hour_cost: 1.50
+  pricing_key: local_worker
+  model_revision: replace-with-public-revision
+  serving_engine: replace-with-engine-version
+  quantization: replace-with-quantization
+  context_window_tokens: 32768
+  hardware: replace-with-hardware-and-power-mode
+  extra_body: {}
 
-# Cloud-mini control baseline
-cloud_mini:
-  provider: openai
-  model: gpt-4o-mini
-  api_key_env: OPENAI_API_KEY
-  input_cost_per_1m: 0.15
-  output_cost_per_1m: 0.60
-  cached_input_cost_per_1m: 0.075
-
-# Experiment settings
 experiment:
+  experiment_id: phase2-qasper-local
   seed: 42
-  temperature: 0.0
-  max_retries: 2
-  max_spot_checks: 1
-  max_tokens: 4096
-  timeout_seconds: 600
-  prompt_version: v1
-  cache_path: .cache/responses.sqlite
-  log_dir: results/logs
+  generation:
+    temperature: 0.0
+    max_tokens: 768
+    seed: 42
+  max_retries: 0
+  max_spot_checks: 0
+  timeout_seconds: 180
+  prompt_version: phase2-v1
+  router_version: static-v1
+  cache_path: null
+  log_dir: experiments/phase2-qasper-local/traces
+  trials: 1
 
-# Data
 data:
-  domain_b_path: data/domain_b/qasper_subset.jsonl
+  dataset: qasper
+  dataset_version: qasper-dev-v0.3
+  preprocessing_version: qasper-normalized-task-v1
+  split_manifest: configs/datasets/qasper-development-pilot-v1.json
+  domain_b_path: data/domain_b/qasper-development-pilot-v1.jsonl
   pilot_size: 20
   full_size: 150
-  canary_rate: 0.3          # fraction of examples with injected canaries
+  canary_rate: 0.0
 
-# Model size ablation (Week 4) — alternate local endpoints
-local_ablations:
-  - name: qwen3-8b
-    model: Qwen3-8B-Instruct
-    base_url: http://dgx-spark.local:8001/v1
-  - name: qwen3-27b
-    model: Qwen3-27B-Instruct
-    base_url: http://dgx-spark.local:8000/v1
-  - name: qwen3-35b-a3b
-    model: Qwen3-35B-A3B-Instruct
-    base_url: http://dgx-spark.local:8002/v1
+chunking:
+  strategy: fixed_token
+  chunk_size_tokens: 2048
+  overlap_tokens: 256

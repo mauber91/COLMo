@@ -7,6 +7,7 @@ from typing import Annotated
 
 import typer
 
+from colmo.doctor import run_diagnostics
 from colmo.phase1 import run_phase1_demo
 from colmo.phase2 import run_phase2_smoke
 
@@ -41,8 +42,9 @@ def phase1_demo(
     )
 
 
-@app.command("phase2-smoke")
-def phase2_smoke(
+@app.command("phase2-smoke", hidden=True)
+@app.command("phase2-run")
+def phase2_run(
     config: Annotated[Path, typer.Option(exists=True, readable=True)] = Path(
         "configs/experiments/phase2-gx10-smoke.yaml"
     ),
@@ -51,14 +53,40 @@ def phase2_smoke(
     ),
     output_dir: Annotated[Path, typer.Option()] = Path("experiments/phase2-gx10-smoke"),
     report: Annotated[Path, typer.Option()] = Path("reports/phase2_gx10_smoke.md"),
+    resume: Annotated[
+        bool,
+        typer.Option(help="Reuse provenance-matched system/task checkpoints."),
+    ] = False,
 ) -> None:
-    """Run deterministic cloud supervision with the real GX10 local worker."""
+    """Run a paired deterministic-cloud/real-local Phase 2 experiment."""
     artifact = run_phase2_smoke(
         config_path=config,
         pricing_path=pricing,
         output_dir=output_dir,
         report_path=report,
+        resume=resume,
     )
     typer.echo(
         f"Wrote {len(artifact['per_task'])} paired rows to {output_dir} and {report}"
     )
+
+
+@app.command("doctor")
+def doctor(
+    config: Annotated[Path, typer.Option(exists=True, readable=True)] = Path(
+        "configs/experiments/phase1-five-task.yaml"
+    ),
+    pricing: Annotated[Path, typer.Option(exists=True, readable=True)] = Path(
+        "configs/pricing/phase1.yaml"
+    ),
+    online: Annotated[
+        bool,
+        typer.Option(help="Also query local.base_url and verify the configured model alias."),
+    ] = False,
+) -> None:
+    """Validate data, prompts, pricing, and optionally the local endpoint."""
+    checks = run_diagnostics(config, pricing, online=online)
+    for check in checks:
+        typer.echo(f"{'PASS' if check.passed else 'FAIL'}  {check.name}: {check.detail}")
+    if not all(check.passed for check in checks):
+        raise typer.Exit(code=1)

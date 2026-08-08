@@ -86,7 +86,7 @@ class TypedBaselineSystem:
             if any(
                 citation.document_id == document.document_id
                 and bool(citation.evidence_text)
-                and citation.evidence_text in document.text
+                and bool(citation.evidence_text and citation.evidence_text in document.text)
                 for document in task.documents
             )
         ]

@@ -30,6 +30,8 @@ def test_chunk_document():
     chunks = chunk_document(text, chunk_size=100, overlap=20)
     assert len(chunks) >= 2
     assert all("id" in c and "text" in c for c in chunks)
+    with __import__("pytest").raises(ValueError, match="smaller than chunk_size"):
+        chunk_document(text, chunk_size=100, overlap=100)
 
 
 def test_canary_injection_and_detection():
@@ -58,9 +60,10 @@ def test_response_cache(tmp_path):
 
 
 def test_prompt_loader():
-    prompts = PromptLoader(version="v1", base_dir=".")
+    prompts = PromptLoader(version="v1")
     text = prompts.load("decompose")
     assert "{question}" in text
+    assert len(prompts.bundle_sha256(["decompose", "delegate"])) == 64
 
 
 def test_prepare_mvp_dataset(tmp_path):

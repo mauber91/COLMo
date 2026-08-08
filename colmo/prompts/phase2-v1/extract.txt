@@ -1,0 +1,8 @@
+Return JSON only. Answer the evidence-extraction instruction using only the supplied source. Every citation must include document_id, chunk_id, and exact evidence_text copied from that chunk.
+
+Schema: {{"answer":"...","confidence":0.0,"citations":[{{"document_id":"...","chunk_id":"...","evidence_text":"..."}}]}}
+
+Question: {question}
+Instruction: {instruction}
+Source:
+{source}

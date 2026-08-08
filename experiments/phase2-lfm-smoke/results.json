@@ -1,0 +1,1659 @@
+{
+  "analysis": {
+    "cost_sensitivity": {
+      "baseline": "cloud-only",
+      "break_even_feasible_at_nonnegative_rate": false,
+      "candidate": "static-colmo",
+      "candidate_break_even_gpu_hour_usd": -0.03648717691750787,
+      "components": {
+        "cloud-only": {
+          "cloud_cost_usd": 0.001575,
+          "local_runtime_hours": 0.0
+        },
+        "local-only": {
+          "cloud_cost_usd": 0.0,
+          "local_runtime_hours": 0.016248690324460364
+        },
+        "static-colmo": {
+          "cloud_cost_usd": 0.0026225,
+          "local_runtime_hours": 0.028708716006399806
+        }
+      },
+      "method": "measured runtime repriced at fixed GPU-hour scenarios",
+      "scenarios": [
+        {
+          "candidate_cost_reduction": -0.6650793650793649,
+          "gpu_hour_rate_usd": 0.0,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.0,
+            "static-colmo": 0.0026225
+          }
+        },
+        {
+          "candidate_cost_reduction": -5.222018413714255,
+          "gpu_hour_rate_usd": 0.25,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.004062172581115091,
+            "static-colmo": 0.009799679001599951
+          }
+        },
+        {
+          "candidate_cost_reduction": -14.335896510984036,
+          "gpu_hour_rate_usd": 0.75,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.012186517743345273,
+            "static-colmo": 0.024154037004799855
+          }
+        },
+        {
+          "candidate_cost_reduction": -28.006713656888703,
+          "gpu_hour_rate_usd": 1.5,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.024373035486690547,
+            "static-colmo": 0.04568557400959971
+          }
+        },
+        {
+          "candidate_cost_reduction": -55.34834794869804,
+          "gpu_hour_rate_usd": 3.0,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.04874607097338109,
+            "static-colmo": 0.08874864801919942
+          }
+        }
+      ]
+    },
+    "failure_audit": {},
+    "paired_cluster_bootstrap": {
+      "baseline": "cloud-only",
+      "candidate": "static-colmo",
+      "clusters": 5,
+      "estimates": {
+        "cloud_token_delta": {
+          "ci95_high": 55.60000000000001,
+          "ci95_low": 43.60000000000001,
+          "estimate": 49.599999999999994
+        },
+        "cost_delta_usd": {
+          "ci95_high": 0.010318036541414331,
+          "ci95_low": 0.0071826187169665755,
+          "estimate": 0.008822114801919943
+        },
+        "f1_delta": {
+          "ci95_high": -0.2317460317460317,
+          "ci95_low": -0.6513708513708514,
+          "estimate": -0.4701298701298702
+        },
+        "latency_delta_ms": {
+          "ci95_high": 24284.263232792728,
+          "ci95_low": 16840.07492071978,
+          "estimate": 20695.27552460786
+        },
+        "quality_retention": {
+          "ci95_high": 0.7682539682539683,
+          "ci95_low": 0.3486291486291486,
+          "estimate": 0.5298701298701298
+        }
+      },
+      "method": "paired document-cluster percentile bootstrap",
+      "samples": 10000,
+      "seed": 42,
+      "tasks": 5
+    }
+  },
+  "config_sha256": "5dc86296ccbf1840ef3f1e2f7208a703c01caf287a2757e81b77489d70fb24e7",
+  "data_source": "deterministic cloud ceiling + real local worker",
+  "dataset": "colmo-phase1-fixture",
+  "dataset_version": "1",
+  "experiment_id": "phase2-lfm-smoke",
+  "fixture_sha256": "943354c22fd3aa6651a45e880d5cec995c4595c28bb0954a7eadadfa345796d9",
+  "local_endpoint": "http://100.82.97.34:8001/v1",
+  "per_task": [
+    {
+      "answer": "BERT-large",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.000315,
+      "cloud_input_tokens": 62,
+      "cloud_latency_ms": 25.0,
+      "cloud_output_tokens": 16,
+      "delegated_subtasks": 0,
+      "document_chars": 170,
+      "document_id": "doc-001",
+      "document_ids": [
+        "doc-001"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 25.0,
+      "local_cost_usd": 0,
+      "local_input_tokens": 0,
+      "local_latency_ms": 0,
+      "local_output_tokens": 0,
+      "reference_answers": [
+        "BERT-large"
+      ],
+      "supported_claims": 1,
+      "system": "cloud-only",
+      "task_id": "phase1-001",
+      "total_cost_usd": 0.000315,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "4.2 points",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00027,
+      "cloud_input_tokens": 60,
+      "cloud_latency_ms": 25.0,
+      "cloud_output_tokens": 12,
+      "delegated_subtasks": 0,
+      "document_chars": 149,
+      "document_id": "doc-002",
+      "document_ids": [
+        "doc-002"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 25.0,
+      "local_cost_usd": 0,
+      "local_input_tokens": 0,
+      "local_latency_ms": 0,
+      "local_output_tokens": 0,
+      "reference_answers": [
+        "4.2 points"
+      ],
+      "supported_claims": 1,
+      "system": "cloud-only",
+      "task_id": "phase1-002",
+      "total_cost_usd": 0.00027,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "NVIDIA A100 80GB GPUs",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00034,
+      "cloud_input_tokens": 52,
+      "cloud_latency_ms": 25.0,
+      "cloud_output_tokens": 21,
+      "delegated_subtasks": 0,
+      "document_chars": 118,
+      "document_id": "doc-003",
+      "document_ids": [
+        "doc-003"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 25.0,
+      "local_cost_usd": 0,
+      "local_input_tokens": 0,
+      "local_latency_ms": 0,
+      "local_output_tokens": 0,
+      "reference_answers": [
+        "NVIDIA A100 80GB GPUs"
+      ],
+      "supported_claims": 1,
+      "system": "cloud-only",
+      "task_id": "phase1-003",
+      "total_cost_usd": 0.00034,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "p < 0.01",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00030250000000000003,
+      "cloud_input_tokens": 53,
+      "cloud_latency_ms": 25.0,
+      "cloud_output_tokens": 17,
+      "delegated_subtasks": 0,
+      "document_chars": 132,
+      "document_id": "doc-004",
+      "document_ids": [
+        "doc-004"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 25.0,
+      "local_cost_usd": 0,
+      "local_input_tokens": 0,
+      "local_latency_ms": 0,
+      "local_output_tokens": 0,
+      "reference_answers": [
+        "p < 0.01"
+      ],
+      "supported_claims": 1,
+      "system": "cloud-only",
+      "task_id": "phase1-004",
+      "total_cost_usd": 0.00030250000000000003,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "45ms per batch of 32",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00034750000000000004,
+      "cloud_input_tokens": 51,
+      "cloud_latency_ms": 25.0,
+      "cloud_output_tokens": 22,
+      "delegated_subtasks": 0,
+      "document_chars": 104,
+      "document_id": "doc-005",
+      "document_ids": [
+        "doc-005"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 25.0,
+      "local_cost_usd": 0,
+      "local_input_tokens": 0,
+      "local_latency_ms": 0,
+      "local_output_tokens": 0,
+      "reference_answers": [
+        "45ms per batch of 32"
+      ],
+      "supported_claims": 1,
+      "system": "cloud-only",
+      "task_id": "phase1-005",
+      "total_cost_usd": 0.00034750000000000004,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "BERT-large fine-tuned on the training split",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0,
+      "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
+      "cloud_output_tokens": 0,
+      "delegated_subtasks": 0,
+      "document_chars": 170,
+      "document_id": "doc-001",
+      "document_ids": [
+        "doc-001"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.2857142857142857,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 10180.72529201163,
+      "local_cost_usd": 0.004241968871671512,
+      "local_input_tokens": 120,
+      "local_latency_ms": 10180.72529201163,
+      "local_output_tokens": 276,
+      "reference_answers": [
+        "BERT-large"
+      ],
+      "supported_claims": 1,
+      "system": "local-only",
+      "task_id": "phase1-001",
+      "total_cost_usd": 0.004241968871671512,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "4.2 points",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0,
+      "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
+      "cloud_output_tokens": 0,
+      "delegated_subtasks": 0,
+      "document_chars": 149,
+      "document_id": "doc-002",
+      "document_ids": [
+        "doc-002"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 11714.35633301735,
+      "local_cost_usd": 0.0048809818054238955,
+      "local_input_tokens": 121,
+      "local_latency_ms": 11714.35633301735,
+      "local_output_tokens": 321,
+      "reference_answers": [
+        "4.2 points"
+      ],
+      "supported_claims": 1,
+      "system": "local-only",
+      "task_id": "phase1-002",
+      "total_cost_usd": 0.0048809818054238955,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "NVIDIA A100 80GB GPUs",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0,
+      "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
+      "cloud_output_tokens": 0,
+      "delegated_subtasks": 0,
+      "document_chars": 118,
+      "document_id": "doc-003",
+      "document_ids": [
+        "doc-003"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 10956.785042013507,
+      "local_cost_usd": 0.004565327100838961,
+      "local_input_tokens": 105,
+      "local_latency_ms": 10956.785042013507,
+      "local_output_tokens": 295,
+      "reference_answers": [
+        "NVIDIA A100 80GB GPUs"
+      ],
+      "supported_claims": 1,
+      "system": "local-only",
+      "task_id": "phase1-003",
+      "total_cost_usd": 0.004565327100838961,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "The p-value threshold for significance was 0.01 (p < 0.01).",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0,
+      "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
+      "cloud_output_tokens": 0,
+      "delegated_subtasks": 0,
+      "document_chars": 132,
+      "document_id": "doc-004",
+      "document_ids": [
+        "doc-004"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.3636363636363636,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 12472.367709036916,
+      "local_cost_usd": 0.005196819878765382,
+      "local_input_tokens": 109,
+      "local_latency_ms": 12472.367709036916,
+      "local_output_tokens": 342,
+      "reference_answers": [
+        "p < 0.01"
+      ],
+      "supported_claims": 1,
+      "system": "local-only",
+      "task_id": "phase1-004",
+      "total_cost_usd": 0.005196819878765382,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "The mean inference latency was 45ms per batch of 32 examples on A100, with a P99 latency of 120ms under peak load.",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0,
+      "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
+      "cloud_output_tokens": 0,
+      "delegated_subtasks": 0,
+      "document_chars": 104,
+      "document_id": "doc-005",
+      "document_ids": [
+        "doc-005"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.37037037037037035,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 13171.050791977905,
+      "local_cost_usd": 0.005487937829990794,
+      "local_input_tokens": 105,
+      "local_latency_ms": 13171.050791977905,
+      "local_output_tokens": 358,
+      "reference_answers": [
+        "45ms per batch of 32"
+      ],
+      "supported_claims": 1,
+      "system": "local-only",
+      "task_id": "phase1-005",
+      "total_cost_usd": 0.005487937829990794,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "BERT-large fine-tuned on the training split",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0005074999999999999,
+      "cloud_input_tokens": 95,
+      "cloud_latency_ms": 50.0,
+      "cloud_output_tokens": 27,
+      "delegated_subtasks": 1,
+      "document_chars": 170,
+      "document_id": "doc-001",
+      "document_ids": [
+        "doc-001"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.2857142857142857,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 24428.107041004114,
+      "local_cost_usd": 0.010157544600418381,
+      "local_input_tokens": 163,
+      "local_latency_ms": 24378.107041004114,
+      "local_output_tokens": 660,
+      "reference_answers": [
+        "BERT-large"
+      ],
+      "supported_claims": 1,
+      "system": "static-colmo",
+      "task_id": "phase1-001",
+      "total_cost_usd": 0.01066504460041838,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "The reported F1 improvement was 4.2 points.",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00051,
+      "cloud_input_tokens": 92,
+      "cloud_latency_ms": 50.0,
+      "cloud_output_tokens": 28,
+      "delegated_subtasks": 1,
+      "document_chars": 149,
+      "document_id": "doc-002",
+      "document_ids": [
+        "doc-002"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.4444444444444445,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 13435.98370802356,
+      "local_cost_usd": 0.005577493211676483,
+      "local_input_tokens": 164,
+      "local_latency_ms": 13385.98370802356,
+      "local_output_tokens": 359,
+      "reference_answers": [
+        "4.2 points"
+      ],
+      "supported_claims": 1,
+      "system": "static-colmo",
+      "task_id": "phase1-002",
+      "total_cost_usd": 0.006087493211676483,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "NVIDIA A100 80GB GPUs",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0004725,
+      "cloud_input_tokens": 89,
+      "cloud_latency_ms": 50.0,
+      "cloud_output_tokens": 25,
+      "delegated_subtasks": 1,
+      "document_chars": 118,
+      "document_id": "doc-003",
+      "document_ids": [
+        "doc-003"
+      ],
+      "em": 1.0,
+      "error": null,
+      "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 19154.849125025794,
+      "local_cost_usd": 0.00796035380209408,
+      "local_input_tokens": 148,
+      "local_latency_ms": 19104.849125025794,
+      "local_output_tokens": 511,
+      "reference_answers": [
+        "NVIDIA A100 80GB GPUs"
+      ],
+      "supported_claims": 1,
+      "system": "static-colmo",
+      "task_id": "phase1-003",
+      "total_cost_usd": 0.008432853802094081,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "The p-value threshold for significance was 0.01 (p < 0.01).",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.0005525,
+      "cloud_input_tokens": 97,
+      "cloud_latency_ms": 50.0,
+      "cloud_output_tokens": 31,
+      "delegated_subtasks": 1,
+      "document_chars": 132,
+      "document_id": "doc-004",
+      "document_ids": [
+        "doc-004"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.3636363636363636,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 20594.65108300792,
+      "local_cost_usd": 0.008560271284586633,
+      "local_input_tokens": 152,
+      "local_latency_ms": 20544.65108300792,
+      "local_output_tokens": 547,
+      "reference_answers": [
+        "p < 0.01"
+      ],
+      "supported_claims": 1,
+      "system": "static-colmo",
+      "task_id": "phase1-004",
+      "total_cost_usd": 0.009112771284586632,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    },
+    {
+      "answer": "The mean inference latency was 45ms per batch of 32 examples on A100.",
+      "answer_types": [],
+      "citation_count": 1,
+      "claim_count": 1,
+      "cloud_cached_input_tokens": 0,
+      "cloud_cost_usd": 0.00058,
+      "cloud_input_tokens": 96,
+      "cloud_latency_ms": 50.0,
+      "cloud_output_tokens": 34,
+      "delegated_subtasks": 1,
+      "document_chars": 104,
+      "document_id": "doc-005",
+      "document_ids": [
+        "doc-005"
+      ],
+      "em": 0.0,
+      "error": null,
+      "f1": 0.5555555555555556,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 25987.78666597791,
+      "local_cost_usd": 0.010807411110824129,
+      "local_input_tokens": 148,
+      "local_latency_ms": 25937.78666597791,
+      "local_output_tokens": 684,
+      "reference_answers": [
+        "45ms per batch of 32"
+      ],
+      "supported_claims": 1,
+      "system": "static-colmo",
+      "task_id": "phase1-005",
+      "total_cost_usd": 0.01138741111082413,
+      "total_subtasks": 1,
+      "unanswerable": false,
+      "valid_citations": 1
+    }
+  ],
+  "preprocessing_version": "1",
+  "pricing_sha256": "72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72",
+  "prompt_version": "phase2-v1",
+  "raw_results": {
+    "cloud-only": [
+      {
+        "answer": "BERT-large",
+        "citations": [
+          {
+            "document_id": "doc-001",
+            "evidence_text": "The baseline model was BERT-large fine-tuned on the training split."
+          }
+        ],
+        "raw_response": "{\"answer\": \"BERT-large\", \"citations\": [{\"document_id\": \"doc-001\", \"evidence_text\": \"The baseline model was BERT-large fine-tuned on the training split.\"}]}",
+        "task_id": "phase1-001",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.000315,
+            "event_id": "a9ba5450-43fe-4d55-b685-3fe745fb3e0d",
+            "event_type": "final_synthesis",
+            "input_tokens": 62,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 16,
+            "payload": {},
+            "provider": "deterministic",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-001",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:39:59.012011Z"
+          }
+        ]
+      },
+      {
+        "answer": "4.2 points",
+        "citations": [
+          {
+            "document_id": "doc-002",
+            "evidence_text": "The improvement is 4.2 points."
+          }
+        ],
+        "raw_response": "{\"answer\": \"4.2 points\", \"citations\": [{\"document_id\": \"doc-002\", \"evidence_text\": \"The improvement is 4.2 points.\"}]}",
+        "task_id": "phase1-002",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00027,
+            "event_id": "b9083e42-4056-4824-b4f2-92c1d7d3e337",
+            "event_type": "final_synthesis",
+            "input_tokens": 60,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 12,
+            "payload": {},
+            "provider": "deterministic",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-002",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:39:59.012565Z"
+          }
+        ]
+      },
+      {
+        "answer": "NVIDIA A100 80GB GPUs",
+        "citations": [
+          {
+            "document_id": "doc-003",
+            "evidence_text": "All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs."
+          }
+        ],
+        "raw_response": "{\"answer\": \"NVIDIA A100 80GB GPUs\", \"citations\": [{\"document_id\": \"doc-003\", \"evidence_text\": \"All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs.\"}]}",
+        "task_id": "phase1-003",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00034,
+            "event_id": "95f38f80-0bd7-4b9c-bd3f-c6ef4c749ed2",
+            "event_type": "final_synthesis",
+            "input_tokens": 52,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 21,
+            "payload": {},
+            "provider": "deterministic",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-003",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:39:59.012760Z"
+          }
+        ]
+      },
+      {
+        "answer": "p < 0.01",
+        "citations": [
+          {
+            "document_id": "doc-004",
+            "evidence_text": "A result was considered significant if p < 0.01."
+          }
+        ],
+        "raw_response": "{\"answer\": \"p < 0.01\", \"citations\": [{\"document_id\": \"doc-004\", \"evidence_text\": \"A result was considered significant if p < 0.01.\"}]}",
+        "task_id": "phase1-004",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00030250000000000003,
+            "event_id": "654d67f0-48ba-4c04-8eca-bfb23e354452",
+            "event_type": "final_synthesis",
+            "input_tokens": 53,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 17,
+            "payload": {},
+            "provider": "deterministic",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-004",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:39:59.012946Z"
+          }
+        ]
+      },
+      {
+        "answer": "45ms per batch of 32",
+        "citations": [
+          {
+            "document_id": "doc-005",
+            "evidence_text": "Mean inference latency was 45ms per batch of 32 examples on A100."
+          }
+        ],
+        "raw_response": "{\"answer\": \"45ms per batch of 32\", \"citations\": [{\"document_id\": \"doc-005\", \"evidence_text\": \"Mean inference latency was 45ms per batch of 32 examples on A100.\"}]}",
+        "task_id": "phase1-005",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00034750000000000004,
+            "event_id": "493d5beb-d2c9-4672-b243-54fdd05af080",
+            "event_type": "final_synthesis",
+            "input_tokens": 51,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 22,
+            "payload": {},
+            "provider": "deterministic",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-005",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:39:59.013105Z"
+          }
+        ]
+      }
+    ],
+    "local-only": [
+      {
+        "answer": "BERT-large fine-tuned on the training split",
+        "citations": [
+          {
+            "document_id": "doc-001",
+            "evidence_text": "The baseline model was BERT-large fine-tuned on the training split."
+          }
+        ],
+        "raw_response": "{\"answer\":\"BERT-large fine-tuned on the training split\",\"citations\":[{\"document_id\":\"doc-001\",\"evidence_text\":\"The baseline model was BERT-large fine-tuned on the training split.\"}]}",
+        "task_id": "phase1-001",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.004241968871671512,
+            "event_id": "125131c8-5f97-4113-bf6d-a089794c58b4",
+            "event_type": "final_synthesis",
+            "input_tokens": 120,
+            "latency_ms": 10180.72529201163,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 276,
+            "payload": {},
+            "provider": "openai-compatible",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-001",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:40:09.194767Z"
+          }
+        ]
+      },
+      {
+        "answer": "4.2 points",
+        "citations": [
+          {
+            "document_id": "doc-002",
+            "evidence_text": "The improvement is 4.2 points."
+          }
+        ],
+        "raw_response": "{\"answer\":\"4.2 points\",\"citations\":[{\"document_id\":\"doc-002\",\"evidence_text\":\"The improvement is 4.2 points.\"}]}",
+        "task_id": "phase1-002",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.0048809818054238955,
+            "event_id": "62676e9a-c075-4e24-a009-91712d99a905",
+            "event_type": "final_synthesis",
+            "input_tokens": 121,
+            "latency_ms": 11714.35633301735,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 321,
+            "payload": {},
+            "provider": "openai-compatible",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-002",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:40:20.910797Z"
+          }
+        ]
+      },
+      {
+        "answer": "NVIDIA A100 80GB GPUs",
+        "citations": [
+          {
+            "document_id": "doc-003",
+            "evidence_text": "All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs."
+          }
+        ],
+        "raw_response": "{\"answer\":\"NVIDIA A100 80GB GPUs\",\"citations\":[{\"document_id\":\"doc-003\",\"evidence_text\":\"All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs.\"}]}",
+        "task_id": "phase1-003",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.004565327100838961,
+            "event_id": "252a2db4-20cc-4e81-b37d-473336e9585a",
+            "event_type": "final_synthesis",
+            "input_tokens": 105,
+            "latency_ms": 10956.785042013507,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 295,
+            "payload": {},
+            "provider": "openai-compatible",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-003",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:40:31.868498Z"
+          }
+        ]
+      },
+      {
+        "answer": "The p-value threshold for significance was 0.01 (p < 0.01).",
+        "citations": [
+          {
+            "document_id": "doc-004",
+            "evidence_text": "A result was considered significant if p < 0.01."
+          }
+        ],
+        "raw_response": "{\"answer\":\"The p-value threshold for significance was 0.01 (p < 0.01).\", \"citations\":[{\"document_id\":\"doc-004\",\"evidence_text\":\"A result was considered significant if p < 0.01.\"}]}",
+        "task_id": "phase1-004",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.005196819878765382,
+            "event_id": "ff875424-d240-4109-a8c0-f3124e5e12ee",
+            "event_type": "final_synthesis",
+            "input_tokens": 109,
+            "latency_ms": 12472.367709036916,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 342,
+            "payload": {},
+            "provider": "openai-compatible",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-004",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:40:44.341796Z"
+          }
+        ]
+      },
+      {
+        "answer": "The mean inference latency was 45ms per batch of 32 examples on A100, with a P99 latency of 120ms under peak load.",
+        "citations": [
+          {
+            "document_id": "doc-005",
+            "evidence_text": "Mean inference latency was 45ms per batch of 32 examples on A100. P99 latency was 120ms under peak load."
+          }
+        ],
+        "raw_response": "{\"answer\":\"The mean inference latency was 45ms per batch of 32 examples on A100, with a P99 latency of 120ms under peak load.\", \"citations\":[{\"document_id\":\"doc-005\",\"evidence_text\":\"Mean inference latency was 45ms per batch of 32 examples on A100. P99 latency was 120ms under peak load.\"}]}",
+        "task_id": "phase1-005",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.005487937829990794,
+            "event_id": "c371c407-4632-49e3-96c9-8ac4cfc30c04",
+            "event_type": "final_synthesis",
+            "input_tokens": 105,
+            "latency_ms": 13171.050791977905,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 358,
+            "payload": {},
+            "provider": "openai-compatible",
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-005",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:40:57.514268Z"
+          }
+        ]
+      }
+    ],
+    "static-colmo": [
+      {
+        "answer": "BERT-large fine-tuned on the training split",
+        "citations": [
+          {
+            "chunk_id": "doc-001:root:chunk-0000",
+            "document_id": "doc-001"
+          }
+        ],
+        "local_results": [
+          {
+            "finding": {
+              "answer": "BERT-large fine-tuned on the training split",
+              "citations": [
+                {
+                  "chunk_id": "chunk-0000",
+                  "document_id": "doc-001",
+                  "evidence_text": "The baseline model was BERT-large fine-tuned on the training split."
+                }
+              ],
+              "confidence": 1.0
+            },
+            "invalid_citations": [],
+            "raw_response": "{\"answer\":\"BERT-large fine-tuned on the training split\",\"confidence\":1.0,\"citations\":[{\"document_id\":\"doc-001\",\"chunk_id\":\"chunk-0000\",\"evidence_text\":\"The baseline model was BERT-large fine-tuned on the training split.\"}]}",
+            "subtask_id": "evidence-1",
+            "valid_citations": [
+              {
+                "chunk_id": "doc-001:root:chunk-0000",
+                "document_id": "doc-001",
+                "evidence_text": "The baseline model was BERT-large fine-tuned on the training split."
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "subtasks": [
+            {
+              "document_ids": [],
+              "instruction": "Answer the question and quote the strongest exact evidence.",
+              "subtask_id": "evidence-1"
+            }
+          ]
+        },
+        "routes": [
+          {
+            "document_ids": [
+              "doc-001"
+            ],
+            "instruction": "Answer the question and quote the strongest exact evidence.",
+            "subtask_id": "evidence-1"
+          }
+        ],
+        "task_id": "phase1-001",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.0002625,
+            "event_id": "2bcab6c5-1f4a-4324-b9fc-85e2f209d45f",
+            "event_type": "planning",
+            "input_tokens": 45,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 15,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 389,
+              "request_sha256": "9740e49db0aee604b5f30c669327574fd0a9ddd387af47bd03d402d54e723f52"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-001",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:40:57.515306Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.010157544600418381,
+            "event_id": "3a02fcea-8598-4f1c-b597-dfdfd3e40501",
+            "event_type": "extraction",
+            "input_tokens": 163,
+            "latency_ms": 24378.107041004114,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 660,
+            "payload": {
+              "full_source_bytes_sent": 170,
+              "full_source_document_ids_sent": [
+                "doc-001"
+              ],
+              "request_bytes": 665,
+              "request_sha256": "f5f3f312fbfe04d4139509ac1dd054500d80951d057a75c51c355d4efca0ed6c"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "subtask_id": "evidence-1",
+            "task_id": "phase1-001",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:41:21.999358Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.000245,
+            "event_id": "6df23052-88cf-49d1-9536-0b061eb6f256",
+            "event_type": "final_synthesis",
+            "input_tokens": 50,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 12,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 473,
+              "request_sha256": "9507811df0ff3dc291503e9a9bc8053517d551a65e16ee071c7890e07a6ca354",
+              "total_elapsed_ms": 24484.923
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-001",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:41:22.000041Z"
+          }
+        ]
+      },
+      {
+        "answer": "The reported F1 improvement was 4.2 points.",
+        "citations": [
+          {
+            "chunk_id": "doc-002:root:chunk-0000",
+            "document_id": "doc-002"
+          }
+        ],
+        "local_results": [
+          {
+            "finding": {
+              "answer": "The reported F1 improvement was 4.2 points.",
+              "citations": [
+                {
+                  "chunk_id": "chunk-0000",
+                  "document_id": "doc-002",
+                  "evidence_text": "The proposed method achieves 78.3 F1 on the test set, compared to 74.1 for the baseline. The improvement is 4.2 points."
+                }
+              ],
+              "confidence": 0.95
+            },
+            "invalid_citations": [],
+            "raw_response": "{\"answer\":\"The reported F1 improvement was 4.2 points.\", \"confidence\": 0.95, \"citations\":[{\"document_id\":\"doc-002\",\"chunk_id\":\"chunk-0000\",\"evidence_text\":\"The proposed method achieves 78.3 F1 on the test set, compared to 74.1 for the baseline. The improvement is 4.2 points.\"}]}",
+            "subtask_id": "evidence-1",
+            "valid_citations": [
+              {
+                "chunk_id": "doc-002:root:chunk-0000",
+                "document_id": "doc-002",
+                "evidence_text": "The proposed method achieves 78.3 F1 on the test set, compared to 74.1 for the baseline. The improvement is 4.2 points."
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "subtasks": [
+            {
+              "document_ids": [],
+              "instruction": "Answer the question and quote the strongest exact evidence.",
+              "subtask_id": "evidence-1"
+            }
+          ]
+        },
+        "routes": [
+          {
+            "document_ids": [
+              "doc-002"
+            ],
+            "instruction": "Answer the question and quote the strongest exact evidence.",
+            "subtask_id": "evidence-1"
+          }
+        ],
+        "task_id": "phase1-002",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00025749999999999997,
+            "event_id": "c157b956-9aee-4209-9a32-694fda955985",
+            "event_type": "planning",
+            "input_tokens": 43,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 15,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 388,
+              "request_sha256": "10eb28fbdf5ed2059059f79504b2c241cb3d362844f03ecc9cae979248452bfd"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-002",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:41:22.003076Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.005577493211676483,
+            "event_id": "977949a8-7a02-4b7b-b871-b62f71167602",
+            "event_type": "extraction",
+            "input_tokens": 164,
+            "latency_ms": 13385.98370802356,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 359,
+            "payload": {
+              "full_source_bytes_sent": 149,
+              "full_source_document_ids_sent": [
+                "doc-002"
+              ],
+              "request_bytes": 639,
+              "request_sha256": "4d54c6537e0d8d350406c1e17fa4cef87d0b81d255fe439fd962ca858df8e0f6"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "subtask_id": "evidence-1",
+            "task_id": "phase1-002",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:41:35.390143Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.0002525,
+            "event_id": "59db7da7-855a-41b0-b452-7878824a86e1",
+            "event_type": "final_synthesis",
+            "input_tokens": 49,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 13,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 469,
+              "request_sha256": "ed877dce894e356cc95790218257b7a9b39ff9fd03d41d401eda3e6b9f3f76a3",
+              "total_elapsed_ms": 13389.655
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-002",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:41:35.392135Z"
+          }
+        ]
+      },
+      {
+        "answer": "NVIDIA A100 80GB GPUs",
+        "citations": [
+          {
+            "chunk_id": "doc-003:root:chunk-0000",
+            "document_id": "doc-003"
+          }
+        ],
+        "local_results": [
+          {
+            "finding": {
+              "answer": "NVIDIA A100 80GB GPUs",
+              "citations": [
+                {
+                  "chunk_id": "chunk-0000",
+                  "document_id": "doc-003",
+                  "evidence_text": "All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs."
+                }
+              ],
+              "confidence": 1.0
+            },
+            "invalid_citations": [],
+            "raw_response": "{\"answer\":\"NVIDIA A100 80GB GPUs\", \"confidence\":1.0, \"citations\":[{\"document_id\":\"doc-003\",\"chunk_id\":\"chunk-0000\",\"evidence_text\":\"All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs.\"}]}",
+            "subtask_id": "evidence-1",
+            "valid_citations": [
+              {
+                "chunk_id": "doc-003:root:chunk-0000",
+                "document_id": "doc-003",
+                "evidence_text": "All experiments were conducted on a cluster with NVIDIA A100 80GB GPUs."
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "subtasks": [
+            {
+              "document_ids": [],
+              "instruction": "Answer the question and quote the strongest exact evidence.",
+              "subtask_id": "evidence-1"
+            }
+          ]
+        },
+        "routes": [
+          {
+            "document_ids": [
+              "doc-003"
+            ],
+            "instruction": "Answer the question and quote the strongest exact evidence.",
+            "subtask_id": "evidence-1"
+          }
+        ],
+        "task_id": "phase1-003",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00025749999999999997,
+            "event_id": "2dc260ee-9ec8-4aba-9e4e-36178d54d087",
+            "event_type": "planning",
+            "input_tokens": 43,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 15,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 390,
+              "request_sha256": "ac5ee5a714937158c21cc537ec00c40fbd393942ae1bb8a7a430cb741ccb3c1e"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-003",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:41:35.393997Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00796035380209408,
+            "event_id": "60ba96f4-618f-466c-8ae0-c1bba7d69c74",
+            "event_type": "extraction",
+            "input_tokens": 148,
+            "latency_ms": 19104.849125025794,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 511,
+            "payload": {
+              "full_source_bytes_sent": 118,
+              "full_source_document_ids_sent": [
+                "doc-003"
+              ],
+              "request_bytes": 610,
+              "request_sha256": "a2bc393948735b4bc03ce3af6147c63f8b362a54a015dfd14f2c630383b6a76e"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "subtask_id": "evidence-1",
+            "task_id": "phase1-003",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:41:54.500139Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00021500000000000002,
+            "event_id": "f04fb7fb-9065-4dbe-b7ab-9dd5fe3923e4",
+            "event_type": "final_synthesis",
+            "input_tokens": 46,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 10,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 448,
+              "request_sha256": "6c45f0332032b899ebf855d4916deff036cad463be4a752e2d2b1b904b3069fb",
+              "total_elapsed_ms": 19108.239
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-003",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:41:54.501615Z"
+          }
+        ]
+      },
+      {
+        "answer": "The p-value threshold for significance was 0.01 (p < 0.01).",
+        "citations": [
+          {
+            "chunk_id": "doc-004:root:chunk-0000",
+            "document_id": "doc-004"
+          }
+        ],
+        "local_results": [
+          {
+            "finding": {
+              "answer": "The p-value threshold for significance was 0.01 (p < 0.01).",
+              "citations": [
+                {
+                  "chunk_id": "chunk-0000",
+                  "document_id": "doc-004",
+                  "evidence_text": "A result was considered significant if p < 0.01."
+                }
+              ],
+              "confidence": 1.0
+            },
+            "invalid_citations": [],
+            "raw_response": "{\"answer\":\"The p-value threshold for significance was 0.01 (p < 0.01).\", \"confidence\": 1.0, \"citations\":[{\"document_id\":\"doc-004\", \"chunk_id\":\"chunk-0000\", \"evidence_text\":\"A result was considered significant if p < 0.01.\"}]}",
+            "subtask_id": "evidence-1",
+            "valid_citations": [
+              {
+                "chunk_id": "doc-004:root:chunk-0000",
+                "document_id": "doc-004",
+                "evidence_text": "A result was considered significant if p < 0.01."
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "subtasks": [
+            {
+              "document_ids": [],
+              "instruction": "Answer the question and quote the strongest exact evidence.",
+              "subtask_id": "evidence-1"
+            }
+          ]
+        },
+        "routes": [
+          {
+            "document_ids": [
+              "doc-004"
+            ],
+            "instruction": "Answer the question and quote the strongest exact evidence.",
+            "subtask_id": "evidence-1"
+          }
+        ],
+        "task_id": "phase1-004",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.00026,
+            "event_id": "9f2dad03-c062-4da1-bfeb-2180bdcd29d3",
+            "event_type": "planning",
+            "input_tokens": 44,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 15,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 398,
+              "request_sha256": "d609f646ab14d290fa89eeebfeedff846707f45473114807b5f0037abecdffbc"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-004",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:41:54.503076Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.008560271284586633,
+            "event_id": "2017ae75-cc95-476a-8fef-706bb53937b0",
+            "event_type": "extraction",
+            "input_tokens": 152,
+            "latency_ms": 20544.65108300792,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 547,
+            "payload": {
+              "full_source_bytes_sent": 132,
+              "full_source_document_ids_sent": [
+                "doc-004"
+              ],
+              "request_bytes": 633,
+              "request_sha256": "b1cc2948f4cdceaf7d4bdd754bc82a4c9398700f63d649219a68d9779ffbf7ca"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "subtask_id": "evidence-1",
+            "task_id": "phase1-004",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:42:15.048633Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.0002925,
+            "event_id": "243c2cba-b650-405d-b9aa-051118271fef",
+            "event_type": "final_synthesis",
+            "input_tokens": 53,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 16,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 495,
+              "request_sha256": "002007d03035302795876e00674e781e7625cd0ed0bcaa285628b62d31faf0fe",
+              "total_elapsed_ms": 20546.135
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-004",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:42:15.048950Z"
+          }
+        ]
+      },
+      {
+        "answer": "The mean inference latency was 45ms per batch of 32 examples on A100.",
+        "citations": [
+          {
+            "chunk_id": "doc-005:root:chunk-0000",
+            "document_id": "doc-005"
+          }
+        ],
+        "local_results": [
+          {
+            "finding": {
+              "answer": "The mean inference latency was 45ms per batch of 32 examples on A100.",
+              "citations": [
+                {
+                  "chunk_id": "chunk-0000",
+                  "document_id": "doc-005",
+                  "evidence_text": "Mean inference latency was 45ms per batch of 32 examples on A100."
+                }
+              ],
+              "confidence": 1.0
+            },
+            "invalid_citations": [],
+            "raw_response": "{\"answer\":\"The mean inference latency was 45ms per batch of 32 examples on A100.\", \"confidence\": 1.0, \"citations\":[{\"document_id\":\"doc-005\",\"chunk_id\":\"chunk-0000\",\"evidence_text\":\"Mean inference latency was 45ms per batch of 32 examples on A100.\"}]}",
+            "subtask_id": "evidence-1",
+            "valid_citations": [
+              {
+                "chunk_id": "doc-005:root:chunk-0000",
+                "document_id": "doc-005",
+                "evidence_text": "Mean inference latency was 45ms per batch of 32 examples on A100."
+              }
+            ]
+          }
+        ],
+        "plan": {
+          "subtasks": [
+            {
+              "document_ids": [],
+              "instruction": "Answer the question and quote the strongest exact evidence.",
+              "subtask_id": "evidence-1"
+            }
+          ]
+        },
+        "routes": [
+          {
+            "document_ids": [
+              "doc-005"
+            ],
+            "instruction": "Answer the question and quote the strongest exact evidence.",
+            "subtask_id": "evidence-1"
+          }
+        ],
+        "task_id": "phase1-005",
+        "trace": [
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.000255,
+            "event_id": "215c15be-345e-414f-a795-a9f5acd03278",
+            "event_type": "planning",
+            "input_tokens": 42,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 15,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 386,
+              "request_sha256": "634f59dcf415c3019bf33a45ac087cd7a48bb15f87923d53f4106e9eefaf72a5"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-005",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:42:15.050369Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.010807411110824129,
+            "event_id": "7d1b3426-7143-4147-a220-4ef0d1d20843",
+            "event_type": "extraction",
+            "input_tokens": 148,
+            "latency_ms": 25937.78666597791,
+            "model": "lfm2.5-2.6b",
+            "output_tokens": 684,
+            "payload": {
+              "full_source_bytes_sent": 104,
+              "full_source_document_ids_sent": [
+                "doc-005"
+              ],
+              "request_bytes": 593,
+              "request_sha256": "5ca20d519250ac44bb36cf79cd57162aea57d821be2d0d1c6491351a8caf0bdf"
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "subtask_id": "evidence-1",
+            "task_id": "phase1-005",
+            "tier": "local",
+            "timestamp": "2026-08-08T05:42:40.988874Z"
+          },
+          {
+            "cached_input_tokens": 0,
+            "estimated_cost_usd": 0.000325,
+            "event_id": "3fca295b-294e-45b5-81cd-7dfa139e2bc9",
+            "event_type": "final_synthesis",
+            "input_tokens": 54,
+            "latency_ms": 25.0,
+            "model": "deterministic-cloud-supervisor",
+            "output_tokens": 19,
+            "payload": {
+              "full_source_bytes_sent": 0,
+              "full_source_document_ids_sent": [],
+              "request_bytes": 493,
+              "request_sha256": "6b662bd1a303f37e1d22c117e488de927cf47c53b06fe4afc7ae1d81dc2e5ba1",
+              "total_elapsed_ms": 25938.851
+            },
+            "retry_count": 0,
+            "structured_output_valid": true,
+            "task_id": "phase1-005",
+            "tier": "cloud",
+            "timestamp": "2026-08-08T05:42:40.989188Z"
+          }
+        ]
+      }
+    ]
+  },
+  "requested_local_model": "lfm2.5-2.6b",
+  "resumed_from_checkpoint": true,
+  "router_version": "static-v1",
+  "served_local_models": [
+    "lfm2.5-2.6b"
+  ],
+  "systems": {
+    "cloud-only": {
+      "citation_validity": 1.0,
+      "cloud_token_reduction": 0.0,
+      "cloud_tokens": 366,
+      "cost_per_success_usd": 0.000315,
+      "cost_reduction": 0.0,
+      "delegation_share": 0.0,
+      "evidence_validity": 1.0,
+      "failures": 0,
+      "local_tokens": 0,
+      "mean_em": 1.0,
+      "mean_f1": 1.0,
+      "mean_latency_ms": 25.0,
+      "n": 5,
+      "pareto_efficient": true,
+      "quality_retention": 1.0,
+      "successful_tasks": 5,
+      "total_cost_usd": 0.001575
+    },
+    "local-only": {
+      "citation_validity": 1.0,
+      "cloud_token_reduction": 1.0,
+      "cloud_tokens": 0,
+      "cost_per_success_usd": 0.012186517743345272,
+      "cost_reduction": -14.474943166152725,
+      "delegation_share": 0.0,
+      "evidence_validity": 1.0,
+      "failures": 0,
+      "local_tokens": 2152,
+      "mean_em": 0.4,
+      "mean_f1": 0.6039442039442039,
+      "mean_latency_ms": 11699.057033611462,
+      "n": 5,
+      "pareto_efficient": true,
+      "quality_retention": 0.6039442039442039,
+      "successful_tasks": 2,
+      "total_cost_usd": 0.024373035486690543
+    },
+    "static-colmo": {
+      "citation_validity": 1.0,
+      "cloud_token_reduction": -0.6775956284153006,
+      "cloud_tokens": 614,
+      "cost_per_success_usd": 0.0456855740095997,
+      "cost_reduction": -28.0067136568887,
+      "delegation_share": 1.0,
+      "evidence_validity": 1.0,
+      "failures": 0,
+      "local_tokens": 3536,
+      "mean_em": 0.2,
+      "mean_f1": 0.5298701298701298,
+      "mean_latency_ms": 20720.27552460786,
+      "n": 5,
+      "pareto_efficient": false,
+      "quality_retention": 0.5298701298701298,
+      "successful_tasks": 1,
+      "total_cost_usd": 0.0456855740095997
+    }
+  }
+}

@@ -1,25 +1,144 @@
 {
-  "config_sha256": "5c3580f6752ac86514362c05ba2bd273b3510bbf139a50f0a3717c269765afa0",
-  "data_source": "deterministic cloud supervisor + real GX10 local worker",
+  "analysis": {
+    "cost_sensitivity": {
+      "baseline": "cloud-only",
+      "break_even_feasible_at_nonnegative_rate": false,
+      "candidate": "static-colmo",
+      "candidate_break_even_gpu_hour_usd": -0.3865363401662541,
+      "components": {
+        "cloud-only": {
+          "cloud_cost_usd": 0.001575,
+          "local_runtime_hours": 0.0
+        },
+        "local-only": {
+          "cloud_cost_usd": 0.0,
+          "local_runtime_hours": 0.0027538148958087226
+        },
+        "static-colmo": {
+          "cloud_cost_usd": 0.0028599999999999997,
+          "local_runtime_hours": 0.0033243963541624705
+        }
+      },
+      "method": "measured runtime repriced at fixed GPU-hour scenarios",
+      "scenarios": [
+        {
+          "candidate_cost_reduction": -0.8158730158730156,
+          "gpu_hour_rate_usd": 0.0,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.0,
+            "static-colmo": 0.0028599999999999997
+          }
+        },
+        {
+          "candidate_cost_reduction": -1.3435549768511856,
+          "gpu_hour_rate_usd": 0.25,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.0006884537239521807,
+            "static-colmo": 0.0036910990885406173
+          }
+        },
+        {
+          "candidate_cost_reduction": -2.3989188988075254,
+          "gpu_hour_rate_usd": 0.75,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.002065361171856542,
+            "static-colmo": 0.0053532972656218526
+          }
+        },
+        {
+          "candidate_cost_reduction": -3.981964781742035,
+          "gpu_hour_rate_usd": 1.5,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.004130722343713084,
+            "static-colmo": 0.007846594531243705
+          }
+        },
+        {
+          "candidate_cost_reduction": -7.148056547611055,
+          "gpu_hour_rate_usd": 3.0,
+          "system_total_cost_usd": {
+            "cloud-only": 0.001575,
+            "local-only": 0.008261444687426168,
+            "static-colmo": 0.012833189062487411
+          }
+        }
+      ]
+    },
+    "failure_audit": {},
+    "paired_cluster_bootstrap": {
+      "baseline": "cloud-only",
+      "candidate": "static-colmo",
+      "clusters": 5,
+      "estimates": {
+        "cloud_token_delta": {
+          "ci95_high": 67.6,
+          "ci95_low": 46.19999999999999,
+          "estimate": 57.2
+        },
+        "cost_delta_usd": {
+          "ci95_high": 0.0014422248172139378,
+          "ci95_low": 0.0010888457846643092,
+          "estimate": 0.0012543189062487411
+        },
+        "f1_delta": {
+          "ci95_high": -0.24592592592592588,
+          "ci95_low": -0.74,
+          "estimate": -0.5192592592592593
+        },
+        "latency_delta_ms": {
+          "ci95_high": 2756.6427750047296,
+          "ci95_low": 2130.6298831943423,
+          "estimate": 2418.565374996979
+        },
+        "quality_retention": {
+          "ci95_high": 0.7540740740740741,
+          "ci95_low": 0.26,
+          "estimate": 0.48074074074074075
+        }
+      },
+      "method": "paired document-cluster percentile bootstrap",
+      "samples": 10000,
+      "seed": 42,
+      "tasks": 5
+    }
+  },
+  "config_sha256": "53a527d76535c0c966ab14571d6fd038e49552766f0bd0ee17777162ba31ee9e",
+  "data_source": "deterministic cloud ceiling + real local worker",
+  "dataset": "colmo-phase1-fixture",
+  "dataset_version": "1",
   "experiment_id": "phase2-gx10-smoke",
   "fixture_sha256": "943354c22fd3aa6651a45e880d5cec995c4595c28bb0954a7eadadfa345796d9",
   "local_endpoint": "http://100.82.97.34:8000/v1",
   "per_task": [
     {
       "answer": "BERT-large",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.000315,
       "cloud_input_tokens": 62,
+      "cloud_latency_ms": 25.0,
       "cloud_output_tokens": 16,
       "delegated_subtasks": 0,
+      "document_chars": 170,
+      "document_id": "doc-001",
+      "document_ids": [
+        "doc-001"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
       "latency_ms": 25.0,
       "local_cost_usd": 0,
       "local_input_tokens": 0,
+      "local_latency_ms": 0,
       "local_output_tokens": 0,
       "reference_answers": [
         "BERT-large"
@@ -29,23 +148,34 @@
       "task_id": "phase1-001",
       "total_cost_usd": 0.000315,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "4.2 points",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.00027,
       "cloud_input_tokens": 60,
+      "cloud_latency_ms": 25.0,
       "cloud_output_tokens": 12,
       "delegated_subtasks": 0,
+      "document_chars": 149,
+      "document_id": "doc-002",
+      "document_ids": [
+        "doc-002"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
       "latency_ms": 25.0,
       "local_cost_usd": 0,
       "local_input_tokens": 0,
+      "local_latency_ms": 0,
       "local_output_tokens": 0,
       "reference_answers": [
         "4.2 points"
@@ -55,23 +185,34 @@
       "task_id": "phase1-002",
       "total_cost_usd": 0.00027,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "NVIDIA A100 80GB GPUs",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.00034,
       "cloud_input_tokens": 52,
+      "cloud_latency_ms": 25.0,
       "cloud_output_tokens": 21,
       "delegated_subtasks": 0,
+      "document_chars": 118,
+      "document_id": "doc-003",
+      "document_ids": [
+        "doc-003"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
       "latency_ms": 25.0,
       "local_cost_usd": 0,
       "local_input_tokens": 0,
+      "local_latency_ms": 0,
       "local_output_tokens": 0,
       "reference_answers": [
         "NVIDIA A100 80GB GPUs"
@@ -81,23 +222,34 @@
       "task_id": "phase1-003",
       "total_cost_usd": 0.00034,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "p < 0.01",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.00030250000000000003,
       "cloud_input_tokens": 53,
+      "cloud_latency_ms": 25.0,
       "cloud_output_tokens": 17,
       "delegated_subtasks": 0,
+      "document_chars": 132,
+      "document_id": "doc-004",
+      "document_ids": [
+        "doc-004"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
       "latency_ms": 25.0,
       "local_cost_usd": 0,
       "local_input_tokens": 0,
+      "local_latency_ms": 0,
       "local_output_tokens": 0,
       "reference_answers": [
         "p < 0.01"
@@ -107,23 +259,34 @@
       "task_id": "phase1-004",
       "total_cost_usd": 0.00030250000000000003,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "45ms per batch of 32",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.00034750000000000004,
       "cloud_input_tokens": 51,
+      "cloud_latency_ms": 25.0,
       "cloud_output_tokens": 22,
       "delegated_subtasks": 0,
+      "document_chars": 104,
+      "document_id": "doc-005",
+      "document_ids": [
+        "doc-005"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
       "latency_ms": 25.0,
       "local_cost_usd": 0,
       "local_input_tokens": 0,
+      "local_latency_ms": 0,
       "local_output_tokens": 0,
       "reference_answers": [
         "45ms per batch of 32"
@@ -133,23 +296,34 @@
       "task_id": "phase1-005",
       "total_cost_usd": 0.00034750000000000004,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The baseline model used in the study was BERT-large fine-tuned on the training split.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0,
       "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
       "cloud_output_tokens": 0,
       "delegated_subtasks": 0,
+      "document_chars": 170,
+      "document_id": "doc-001",
+      "document_ids": [
+        "doc-001"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.13333333333333333,
-      "latency_ms": 1847.4534580018371,
-      "local_cost_usd": 0.0007697722741674322,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 1869.4269999978133,
+      "local_cost_usd": 0.0007789279166657556,
       "local_input_tokens": 123,
+      "local_latency_ms": 1869.4269999978133,
       "local_output_tokens": 81,
       "reference_answers": [
         "BERT-large"
@@ -157,25 +331,36 @@
       "supported_claims": 1,
       "system": "local-only",
       "task_id": "phase1-001",
-      "total_cost_usd": 0.0007697722741674322,
+      "total_cost_usd": 0.0007789279166657556,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "4.2 points",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0,
       "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
       "cloud_output_tokens": 0,
       "delegated_subtasks": 0,
+      "document_chars": 149,
+      "document_id": "doc-002",
+      "document_ids": [
+        "doc-002"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
-      "latency_ms": 1433.5392499924637,
-      "local_cost_usd": 0.0005973080208301932,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 1363.5029579745606,
+      "local_cost_usd": 0.0005681262324894002,
       "local_input_tokens": 128,
+      "local_latency_ms": 1363.5029579745606,
       "local_output_tokens": 36,
       "reference_answers": [
         "4.2 points"
@@ -183,25 +368,36 @@
       "supported_claims": 1,
       "system": "local-only",
       "task_id": "phase1-002",
-      "total_cost_usd": 0.0005973080208301932,
+      "total_cost_usd": 0.0005681262324894002,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The experiments were conducted on a cluster with NVIDIA A100 80GB GPUs.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0,
       "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
       "cloud_output_tokens": 0,
       "delegated_subtasks": 0,
+      "document_chars": 118,
+      "document_id": "doc-003",
+      "document_ids": [
+        "doc-003"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.5,
-      "latency_ms": 2049.4224579888396,
-      "local_cost_usd": 0.0008539260241620164,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 2032.8100000042468,
+      "local_cost_usd": 0.0008470041666684362,
       "local_input_tokens": 110,
+      "local_latency_ms": 2032.8100000042468,
       "local_output_tokens": 60,
       "reference_answers": [
         "NVIDIA A100 80GB GPUs"
@@ -209,25 +405,36 @@
       "supported_claims": 1,
       "system": "local-only",
       "task_id": "phase1-003",
-      "total_cost_usd": 0.0008539260241620164,
+      "total_cost_usd": 0.0008470041666684362,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The p-value threshold for significance was p < 0.01.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0,
       "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
       "cloud_output_tokens": 0,
       "delegated_subtasks": 0,
+      "document_chars": 132,
+      "document_id": "doc-004",
+      "document_ids": [
+        "doc-004"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.4,
-      "latency_ms": 1622.8852920175996,
-      "local_cost_usd": 0.0006762022050073331,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 1711.3471669727005,
+      "local_cost_usd": 0.0007130613195719586,
       "local_input_tokens": 118,
+      "local_latency_ms": 1711.3471669727005,
       "local_output_tokens": 51,
       "reference_answers": [
         "p < 0.01"
@@ -235,25 +442,36 @@
       "supported_claims": 1,
       "system": "local-only",
       "task_id": "phase1-004",
-      "total_cost_usd": 0.0006762022050073331,
+      "total_cost_usd": 0.0007130613195719586,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The mean inference latency was 45ms per batch of 32 examples on A100, and the P99 latency was 120ms under peak load.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0,
       "cloud_input_tokens": 0,
+      "cloud_latency_ms": 0,
       "cloud_output_tokens": 0,
       "delegated_subtasks": 0,
+      "document_chars": 104,
+      "document_id": "doc-005",
+      "document_ids": [
+        "doc-005"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.37037037037037035,
-      "latency_ms": 2576.87016701675,
-      "local_cost_usd": 0.001073695902923646,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 2936.6464999620803,
+      "local_cost_usd": 0.0012236027083175334,
       "local_input_tokens": 117,
+      "local_latency_ms": 2936.6464999620803,
       "local_output_tokens": 95,
       "reference_answers": [
         "45ms per batch of 32"
@@ -261,25 +479,36 @@
       "supported_claims": 1,
       "system": "local-only",
       "task_id": "phase1-005",
-      "total_cost_usd": 0.001073695902923646,
+      "total_cost_usd": 0.0012236027083175334,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The baseline model used in the study was BERT-large fine-tuned on the training split.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.0006075,
       "cloud_input_tokens": 103,
+      "cloud_latency_ms": 50.0,
       "cloud_output_tokens": 35,
       "delegated_subtasks": 1,
+      "document_chars": 170,
+      "document_id": "doc-001",
+      "document_ids": [
+        "doc-001"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.13333333333333333,
-      "latency_ms": 2415.773416997399,
-      "local_cost_usd": 0.0009857389237489164,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 2394.695125008002,
+      "local_cost_usd": 0.0009769563020866675,
       "local_input_tokens": 173,
+      "local_latency_ms": 2344.695125008002,
       "local_output_tokens": 72,
       "reference_answers": [
         "BERT-large"
@@ -287,25 +516,36 @@
       "supported_claims": 1,
       "system": "static-colmo",
       "task_id": "phase1-001",
-      "total_cost_usd": 0.0015932389237489164,
+      "total_cost_usd": 0.0015844563020866675,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "4.2 points",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.0004475,
       "cloud_input_tokens": 87,
+      "cloud_latency_ms": 50.0,
       "cloud_output_tokens": 23,
       "delegated_subtasks": 1,
+      "document_chars": 149,
+      "document_id": "doc-002",
+      "document_ids": [
+        "doc-002"
+      ],
       "em": 1.0,
       "error": null,
       "f1": 1.0,
-      "latency_ms": 1987.2607080149464,
-      "local_cost_usd": 0.0008071919616728944,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 1958.4115829900838,
+      "local_cost_usd": 0.0007951714929125349,
       "local_input_tokens": 178,
+      "local_latency_ms": 1908.4115829900838,
       "local_output_tokens": 52,
       "reference_answers": [
         "4.2 points"
@@ -313,25 +553,36 @@
       "supported_claims": 1,
       "system": "static-colmo",
       "task_id": "phase1-002",
-      "total_cost_usd": 0.0012546919616728944,
+      "total_cost_usd": 0.0012426714929125349,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The experiments were conducted on a cluster with NVIDIA A100 80GB GPUs.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.0005725,
       "cloud_input_tokens": 97,
+      "cloud_latency_ms": 50.0,
       "cloud_output_tokens": 33,
       "delegated_subtasks": 1,
+      "document_chars": 118,
+      "document_id": "doc-003",
+      "document_ids": [
+        "doc-003"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.5,
-      "latency_ms": 2514.7593339905143,
-      "local_cost_usd": 0.001026983055829381,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 2508.219541993458,
+      "local_cost_usd": 0.001024258142497274,
       "local_input_tokens": 160,
+      "local_latency_ms": 2458.219541993458,
       "local_output_tokens": 76,
       "reference_answers": [
         "NVIDIA A100 80GB GPUs"
@@ -339,25 +590,36 @@
       "supported_claims": 1,
       "system": "static-colmo",
       "task_id": "phase1-003",
-      "total_cost_usd": 0.0015994830558293811,
+      "total_cost_usd": 0.0015967581424972742,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
       "answer": "The p-value threshold for significance was p < 0.01.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
       "cloud_cost_usd": 0.0005399999999999999,
       "cloud_input_tokens": 96,
+      "cloud_latency_ms": 50.0,
       "cloud_output_tokens": 30,
       "delegated_subtasks": 1,
+      "document_chars": 132,
+      "document_id": "doc-004",
+      "document_ids": [
+        "doc-004"
+      ],
       "em": 0.0,
       "error": null,
       "f1": 0.4,
-      "latency_ms": 2379.4588339922484,
-      "local_cost_usd": 0.0009706078474967701,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 2316.8927499908023,
+      "local_cost_usd": 0.000944538645829501,
       "local_input_tokens": 168,
+      "local_latency_ms": 2266.8927499908023,
       "local_output_tokens": 67,
       "reference_answers": [
         "p < 0.01"
@@ -365,38 +627,52 @@
       "supported_claims": 1,
       "system": "static-colmo",
       "task_id": "phase1-004",
-      "total_cost_usd": 0.00151060784749677,
+      "total_cost_usd": 0.0014845386458295009,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     },
     {
-      "answer": "The mean inference latency was 45ms per batch of 32 examples on an A100, and the P99 latency was 120ms under peak load.",
+      "answer": "The mean inference latency was 45ms per batch of 32 examples on A100, and the P99 latency was 120ms under peak load.",
+      "answer_types": [],
       "citation_count": 1,
       "claim_count": 1,
       "cloud_cached_input_tokens": 0,
-      "cloud_cost_usd": 0.000705,
-      "cloud_input_tokens": 106,
-      "cloud_output_tokens": 44,
+      "cloud_cost_usd": 0.0006925,
+      "cloud_input_tokens": 105,
+      "cloud_latency_ms": 50.0,
+      "cloud_output_tokens": 43,
       "delegated_subtasks": 1,
+      "document_chars": 104,
+      "document_id": "doc-005",
+      "document_ids": [
+        "doc-005"
+      ],
       "em": 0.0,
       "error": null,
-      "f1": 0.3571428571428571,
-      "latency_ms": 3287.0582919975277,
-      "local_cost_usd": 0.0013487742883323032,
+      "f1": 0.37037037037037035,
+      "failure_type": null,
+      "gold_evidence_spans": 1,
+      "latency_ms": 3039.607875002548,
+      "local_cost_usd": 0.0012456699479177283,
       "local_input_tokens": 167,
-      "local_output_tokens": 112,
+      "local_latency_ms": 2989.607875002548,
+      "local_output_tokens": 144,
       "reference_answers": [
         "45ms per batch of 32"
       ],
       "supported_claims": 1,
       "system": "static-colmo",
       "task_id": "phase1-005",
-      "total_cost_usd": 0.0020537742883323033,
+      "total_cost_usd": 0.0019381699479177283,
       "total_subtasks": 1,
+      "unanswerable": false,
       "valid_citations": 1
     }
   ],
+  "preprocessing_version": "1",
   "pricing_sha256": "72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72",
+  "prompt_version": "phase2-v1",
   "raw_results": {
     "cloud-only": [
       {
@@ -413,7 +689,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.000315,
-            "event_id": "bb5543a6-87cd-4cee-b226-e2271ede8292",
+            "event_id": "5a767b73-a700-43c3-b93f-39d0ec15d64d",
             "event_type": "final_synthesis",
             "input_tokens": 62,
             "latency_ms": 25.0,
@@ -425,7 +701,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-001",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:01.976136Z"
+            "timestamp": "2026-08-08T05:39:32.816859Z"
           }
         ]
       },
@@ -443,7 +719,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00027,
-            "event_id": "c5ab7c60-be2a-4070-9225-91903708b51f",
+            "event_id": "551549c7-4567-4d0b-a2fb-1b3a6a51abb2",
             "event_type": "final_synthesis",
             "input_tokens": 60,
             "latency_ms": 25.0,
@@ -455,7 +731,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-002",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:01.976675Z"
+            "timestamp": "2026-08-08T05:39:32.817687Z"
           }
         ]
       },
@@ -473,7 +749,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00034,
-            "event_id": "02936cc3-cbe5-4ce7-8ef4-fbabf1c7bc13",
+            "event_id": "2795fd71-10a7-414c-82c6-20349271c038",
             "event_type": "final_synthesis",
             "input_tokens": 52,
             "latency_ms": 25.0,
@@ -485,7 +761,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-003",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:01.976798Z"
+            "timestamp": "2026-08-08T05:39:32.817905Z"
           }
         ]
       },
@@ -503,7 +779,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00030250000000000003,
-            "event_id": "92409139-0d51-468f-8178-c1d9c9100fe0",
+            "event_id": "64cc8dff-a0ac-48b9-ad2f-90ccd53b741f",
             "event_type": "final_synthesis",
             "input_tokens": 53,
             "latency_ms": 25.0,
@@ -515,7 +791,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-004",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:01.976902Z"
+            "timestamp": "2026-08-08T05:39:32.818099Z"
           }
         ]
       },
@@ -533,7 +809,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00034750000000000004,
-            "event_id": "f3474299-537b-45c7-bf01-c50d92a471e6",
+            "event_id": "65d85708-b690-4808-8ffb-6ac3c60bcb59",
             "event_type": "final_synthesis",
             "input_tokens": 51,
             "latency_ms": 25.0,
@@ -545,7 +821,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-005",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:01.976992Z"
+            "timestamp": "2026-08-08T05:39:32.818244Z"
           }
         ]
       }
@@ -564,11 +840,11 @@
         "trace": [
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0007697722741674322,
-            "event_id": "adeba2b0-acc3-491b-be66-b364766521d8",
+            "estimated_cost_usd": 0.0007789279166657556,
+            "event_id": "4eff9a9e-5c43-4dad-99ab-b678cd34d1bb",
             "event_type": "final_synthesis",
             "input_tokens": 123,
-            "latency_ms": 1847.4534580018371,
+            "latency_ms": 1869.4269999978133,
             "model": "aeon",
             "output_tokens": 81,
             "payload": {},
@@ -577,7 +853,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-001",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:03.825105Z"
+            "timestamp": "2026-08-08T05:39:34.688314Z"
           }
         ]
       },
@@ -594,11 +870,11 @@
         "trace": [
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0005973080208301932,
-            "event_id": "ddcbaf5b-0f8f-4dc4-a5df-fab1e3c1835d",
+            "estimated_cost_usd": 0.0005681262324894002,
+            "event_id": "80a7fb47-3e4c-4523-a884-276e4cf711d2",
             "event_type": "final_synthesis",
             "input_tokens": 128,
-            "latency_ms": 1433.5392499924637,
+            "latency_ms": 1363.5029579745606,
             "model": "aeon",
             "output_tokens": 36,
             "payload": {},
@@ -607,7 +883,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-002",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:05.260038Z"
+            "timestamp": "2026-08-08T05:39:36.052777Z"
           }
         ]
       },
@@ -624,11 +900,11 @@
         "trace": [
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0008539260241620164,
-            "event_id": "13fc7204-470c-4727-bfdc-ba37ec4ae551",
+            "estimated_cost_usd": 0.0008470041666684362,
+            "event_id": "6d116ca1-3160-48ee-83ff-8a82cc550be5",
             "event_type": "final_synthesis",
             "input_tokens": 110,
-            "latency_ms": 2049.4224579888396,
+            "latency_ms": 2032.8100000042468,
             "model": "aeon",
             "output_tokens": 60,
             "payload": {},
@@ -637,7 +913,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-003",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:07.311500Z"
+            "timestamp": "2026-08-08T05:39:38.086403Z"
           }
         ]
       },
@@ -654,11 +930,11 @@
         "trace": [
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0006762022050073331,
-            "event_id": "2eeb2d38-3941-42fe-adab-7e8849ce700a",
+            "estimated_cost_usd": 0.0007130613195719586,
+            "event_id": "003a5bc2-43f2-429f-a2da-989b5c1765c3",
             "event_type": "final_synthesis",
             "input_tokens": 118,
-            "latency_ms": 1622.8852920175996,
+            "latency_ms": 1711.3471669727005,
             "model": "aeon",
             "output_tokens": 51,
             "payload": {},
@@ -667,7 +943,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-004",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:08.936369Z"
+            "timestamp": "2026-08-08T05:39:39.798948Z"
           }
         ]
       },
@@ -684,11 +960,11 @@
         "trace": [
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.001073695902923646,
-            "event_id": "06310f65-a7ca-4ff0-8100-1450b23f20ea",
+            "estimated_cost_usd": 0.0012236027083175334,
+            "event_id": "28cf1fb1-b55c-4409-827f-9bdc1eeb15fa",
             "event_type": "final_synthesis",
             "input_tokens": 117,
-            "latency_ms": 2576.87016701675,
+            "latency_ms": 2936.6464999620803,
             "model": "aeon",
             "output_tokens": 95,
             "payload": {},
@@ -697,7 +973,7 @@
             "structured_output_valid": true,
             "task_id": "phase1-005",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:11.515391Z"
+            "timestamp": "2026-08-08T05:39:42.736893Z"
           }
         ]
       }
@@ -759,7 +1035,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.0002625,
-            "event_id": "a63e4853-892a-4525-8d15-a9ddad966238",
+            "event_id": "8b809167-e398-43bd-b96e-bcbc1ec26c10",
             "event_type": "planning",
             "input_tokens": 45,
             "latency_ms": 25.0,
@@ -768,22 +1044,22 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 387,
-              "request_sha256": "f48f5dd6f45574ec2ffb99b9f8c148ca9de7db615d2bb971dc3d4014fb8eda45"
+              "request_bytes": 389,
+              "request_sha256": "9740e49db0aee604b5f30c669327574fd0a9ddd387af47bd03d402d54e723f52"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-001",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:11.516643Z"
+            "timestamp": "2026-08-08T05:39:42.737912Z"
           },
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0009857389237489164,
-            "event_id": "fe20bdf7-d1eb-4898-bf51-65c3f0843f49",
+            "estimated_cost_usd": 0.0009769563020866675,
+            "event_id": "9ac39ba0-0dc4-44f2-aaf5-5074cdcb3302",
             "event_type": "extraction",
             "input_tokens": 173,
-            "latency_ms": 2365.773416997399,
+            "latency_ms": 2344.695125008002,
             "model": "aeon",
             "output_tokens": 72,
             "payload": {
@@ -791,20 +1067,20 @@
               "full_source_document_ids_sent": [
                 "doc-001"
               ],
-              "request_bytes": 663,
-              "request_sha256": "c948b050b08dfd753606effb065301a322d8fc789125519f9392873dc8375d20"
+              "request_bytes": 665,
+              "request_sha256": "f5f3f312fbfe04d4139509ac1dd054500d80951d057a75c51c355d4efca0ed6c"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "subtask_id": "evidence-1",
             "task_id": "phase1-001",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:14.011293Z"
+            "timestamp": "2026-08-08T05:39:45.191279Z"
           },
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00034500000000000004,
-            "event_id": "58f1bc53-69fb-471f-a70b-03e8ce8a497b",
+            "event_id": "9f60d4b5-4b29-47a1-b7ce-56750f42d54b",
             "event_type": "final_synthesis",
             "input_tokens": 58,
             "latency_ms": 25.0,
@@ -813,15 +1089,15 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 513,
-              "request_sha256": "c8e5111685d3404dce705349c88da2cff5b81144c250b818cad99525d3fc3ffa",
-              "total_elapsed_ms": 2496.593
+              "request_bytes": 515,
+              "request_sha256": "dbef44797755dec11ac7a3daa763b8861d2e4ffb3dd368c34df5349a04f26f29",
+              "total_elapsed_ms": 2455.541
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-001",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:14.012202Z"
+            "timestamp": "2026-08-08T05:39:45.192991Z"
           }
         ]
       },
@@ -881,7 +1157,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00025749999999999997,
-            "event_id": "ccbbadd8-4304-41e8-8981-493654b91630",
+            "event_id": "3f4708c5-5887-4eb8-9234-530db240d22e",
             "event_type": "planning",
             "input_tokens": 43,
             "latency_ms": 25.0,
@@ -890,22 +1166,22 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 386,
-              "request_sha256": "630904116a14cb0eff0a922ed580d19f9f1944713924c2ea57dbc47059d96178"
+              "request_bytes": 388,
+              "request_sha256": "10eb28fbdf5ed2059059f79504b2c241cb3d362844f03ecc9cae979248452bfd"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-002",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:14.016815Z"
+            "timestamp": "2026-08-08T05:39:45.194865Z"
           },
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0008071919616728944,
-            "event_id": "a9d76c2c-66f1-4791-9c6e-360c1c10233c",
+            "estimated_cost_usd": 0.0007951714929125349,
+            "event_id": "b1db4d49-c7fd-404c-8e17-facdf0897e20",
             "event_type": "extraction",
             "input_tokens": 178,
-            "latency_ms": 1937.2607080149464,
+            "latency_ms": 1908.4115829900838,
             "model": "aeon",
             "output_tokens": 52,
             "payload": {
@@ -913,20 +1189,20 @@
               "full_source_document_ids_sent": [
                 "doc-002"
               ],
-              "request_bytes": 637,
-              "request_sha256": "e7e3ea3df1083aa98dbfa94b5e2e90ec978f3a678f54baebe7408ab8d7ace93d"
+              "request_bytes": 639,
+              "request_sha256": "4d54c6537e0d8d350406c1e17fa4cef87d0b81d255fe439fd962ca858df8e0f6"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "subtask_id": "evidence-1",
             "task_id": "phase1-002",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:15.955463Z"
+            "timestamp": "2026-08-08T05:39:47.104099Z"
           },
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00019,
-            "event_id": "9432caf0-37ed-44c8-a055-8be005886f77",
+            "event_id": "bfa60152-b971-4fac-948f-389093453d4e",
             "event_type": "final_synthesis",
             "input_tokens": 44,
             "latency_ms": 25.0,
@@ -935,15 +1211,15 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 433,
-              "request_sha256": "6def56111a9def372f1587f40b213960fb85a2123c726a1c1363f94dec9461b0",
-              "total_elapsed_ms": 1940.18
+              "request_bytes": 435,
+              "request_sha256": "791e60898fd8165eb46ef507260937484a48701067d2cb6359b8b1671e6c2e9d",
+              "total_elapsed_ms": 1910.1
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-002",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:15.956202Z"
+            "timestamp": "2026-08-08T05:39:47.104540Z"
           }
         ]
       },
@@ -1003,7 +1279,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00025749999999999997,
-            "event_id": "43c66dcd-4fe7-4368-9fcb-5a06e130cef8",
+            "event_id": "ba3721b6-04fe-4ee0-bcf5-b20c77d17101",
             "event_type": "planning",
             "input_tokens": 43,
             "latency_ms": 25.0,
@@ -1012,22 +1288,22 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 388,
-              "request_sha256": "1c97440648cba33f99d6476b23ed3cef09e811813339531062dd8e89794d474d"
+              "request_bytes": 390,
+              "request_sha256": "ac5ee5a714937158c21cc537ec00c40fbd393942ae1bb8a7a430cb741ccb3c1e"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-003",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:15.957502Z"
+            "timestamp": "2026-08-08T05:39:47.105558Z"
           },
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.001026983055829381,
-            "event_id": "78954cbf-dbae-4a43-a6a2-d340c686c0e3",
+            "estimated_cost_usd": 0.001024258142497274,
+            "event_id": "0ef4fd86-5d55-409b-8a5e-f2ddac6c9ea5",
             "event_type": "extraction",
             "input_tokens": 160,
-            "latency_ms": 2464.7593339905143,
+            "latency_ms": 2458.219541993458,
             "model": "aeon",
             "output_tokens": 76,
             "payload": {
@@ -1035,20 +1311,20 @@
               "full_source_document_ids_sent": [
                 "doc-003"
               ],
-              "request_bytes": 608,
-              "request_sha256": "ddfaa2a69b582a2eb01bea166f2a715509f43c75f048ad73536d6f092adb71eb"
+              "request_bytes": 610,
+              "request_sha256": "a2bc393948735b4bc03ce3af6147c63f8b362a54a015dfd14f2c630383b6a76e"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "subtask_id": "evidence-1",
             "task_id": "phase1-003",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:18.424048Z"
+            "timestamp": "2026-08-08T05:39:49.564343Z"
           },
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.000315,
-            "event_id": "c08c1735-9314-4f7f-b668-4a898afb9b20",
+            "event_id": "bc179e65-c53c-4912-b1ea-f83ef776186b",
             "event_type": "final_synthesis",
             "input_tokens": 54,
             "latency_ms": 25.0,
@@ -1057,15 +1333,15 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 496,
-              "request_sha256": "11a2e4b49d9f22efde1fda514db75d6521fcd14367465c0ee40a7422133ebb81",
-              "total_elapsed_ms": 2468.046
+              "request_bytes": 498,
+              "request_sha256": "26a43dc134bacb286d3857a3762d87fb042d7e1dd53a8f6ad4de1fa1b99ef778",
+              "total_elapsed_ms": 2459.452
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-003",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:18.424714Z"
+            "timestamp": "2026-08-08T05:39:49.564716Z"
           }
         ]
       },
@@ -1125,7 +1401,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00026,
-            "event_id": "9675725e-a108-4a98-b4d0-72ce1b4362cf",
+            "event_id": "76b1d812-e09a-494f-93e3-cf4996ec1ae3",
             "event_type": "planning",
             "input_tokens": 44,
             "latency_ms": 25.0,
@@ -1134,22 +1410,22 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 396,
-              "request_sha256": "aa2f1a53924c2fbb32d3c14c5967536a9edba472312d2402a44f53c5eb01640d"
+              "request_bytes": 398,
+              "request_sha256": "d609f646ab14d290fa89eeebfeedff846707f45473114807b5f0037abecdffbc"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-004",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:18.426160Z"
+            "timestamp": "2026-08-08T05:39:49.565523Z"
           },
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0009706078474967701,
-            "event_id": "8097e662-dbb6-45f8-814a-7740550aeecd",
+            "estimated_cost_usd": 0.000944538645829501,
+            "event_id": "2dc4d378-b466-4e03-885d-c4859753a7a7",
             "event_type": "extraction",
             "input_tokens": 168,
-            "latency_ms": 2329.4588339922484,
+            "latency_ms": 2266.8927499908023,
             "model": "aeon",
             "output_tokens": 67,
             "payload": {
@@ -1157,20 +1433,20 @@
               "full_source_document_ids_sent": [
                 "doc-004"
               ],
-              "request_bytes": 631,
-              "request_sha256": "805404e4828fb4413083c6a8d138f547b0f6f62763ca49d34d4eb2925d97e008"
+              "request_bytes": 633,
+              "request_sha256": "b1cc2948f4cdceaf7d4bdd754bc82a4c9398700f63d649219a68d9779ffbf7ca"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "subtask_id": "evidence-1",
             "task_id": "phase1-004",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:20.757173Z"
+            "timestamp": "2026-08-08T05:39:51.833065Z"
           },
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.00028,
-            "event_id": "c83e1265-4529-43de-b4b3-f76c97f6c3d3",
+            "event_id": "3b0aeeae-5b12-4c27-9424-a7c184ce392f",
             "event_type": "final_synthesis",
             "input_tokens": 52,
             "latency_ms": 25.0,
@@ -1179,20 +1455,20 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 486,
-              "request_sha256": "fab11496433e58d1926a24205c465e56e7e5a98ed47e2d641761596651f9aaf4",
-              "total_elapsed_ms": 2332.439
+              "request_bytes": 488,
+              "request_sha256": "c5d59bc5f172982bd78e2aae297902742b1e1b2fa871d8246b58daa930d82e1c",
+              "total_elapsed_ms": 2268.105
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-004",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:20.757868Z"
+            "timestamp": "2026-08-08T05:39:51.833401Z"
           }
         ]
       },
       {
-        "answer": "The mean inference latency was 45ms per batch of 32 examples on an A100, and the P99 latency was 120ms under peak load.",
+        "answer": "The mean inference latency was 45ms per batch of 32 examples on A100, and the P99 latency was 120ms under peak load.",
         "citations": [
           {
             "chunk_id": "doc-005:root:chunk-0000",
@@ -1202,7 +1478,7 @@
         "local_results": [
           {
             "finding": {
-              "answer": "The mean inference latency was 45ms per batch of 32 examples on an A100, and the P99 latency was 120ms under peak load.",
+              "answer": "The mean inference latency was 45ms per batch of 32 examples on A100, and the P99 latency was 120ms under peak load.",
               "citations": [
                 {
                   "chunk_id": "chunk-0000",
@@ -1213,7 +1489,7 @@
               "confidence": 1.0
             },
             "invalid_citations": [],
-            "raw_response": "{\"answer\":\"The mean inference latency was 45ms per batch of 32 examples on an A100, and the P99 latency was 120ms under peak load.\",\"confidence\":1.0,\"citations\":[{\"document_id\":\"doc-005\",\"chunk_id\":\"chunk-0000\",\"evidence_text\":\"Mean inference latency was 45ms per batch of 32 examples on A100. P99 latency was 120ms under peak load.\"}]}",
+            "raw_response": "{\n  \"answer\": \"The mean inference latency was 45ms per batch of 32 examples on A100, and the P99 latency was 120ms under peak load.\",\n  \"confidence\": 1.0,\n  \"citations\": [\n    {\n      \"document_id\": \"doc-005\",\n      \"chunk_id\": \"chunk-0000\",\n      \"evidence_text\": \"Mean inference latency was 45ms per batch of 32 examples on A100. P99 latency was 120ms under peak load.\"\n    }\n  ]\n}",
             "subtask_id": "evidence-1",
             "valid_citations": [
               {
@@ -1247,7 +1523,7 @@
           {
             "cached_input_tokens": 0,
             "estimated_cost_usd": 0.000255,
-            "event_id": "7a99be89-4189-4ebe-8517-26f4ecc7a573",
+            "event_id": "16c902f5-7d29-4795-87e6-26ec385da1f2",
             "event_type": "planning",
             "input_tokens": 42,
             "latency_ms": 25.0,
@@ -1256,66 +1532,68 @@
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 384,
-              "request_sha256": "0b6a5370920d729ea9fcdb508404420bf34511b0ba123a4fa2e2b6f96b13abb1"
+              "request_bytes": 386,
+              "request_sha256": "634f59dcf415c3019bf33a45ac087cd7a48bb15f87923d53f4106e9eefaf72a5"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-005",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:20.759371Z"
+            "timestamp": "2026-08-08T05:39:51.834027Z"
           },
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.0013487742883323032,
-            "event_id": "82f3b61b-049b-4ae5-a04c-1ae02ba8c84f",
+            "estimated_cost_usd": 0.0012456699479177283,
+            "event_id": "8c68c858-2120-49d9-a6bf-e18b6ce50528",
             "event_type": "extraction",
             "input_tokens": 167,
-            "latency_ms": 3237.0582919975277,
+            "latency_ms": 2989.607875002548,
             "model": "aeon",
-            "output_tokens": 112,
+            "output_tokens": 144,
             "payload": {
               "full_source_bytes_sent": 104,
               "full_source_document_ids_sent": [
                 "doc-005"
               ],
-              "request_bytes": 591,
-              "request_sha256": "7353c51ea8e7bc202d2397594d439b337e591b55d261858466b157bc98d3177a"
+              "request_bytes": 593,
+              "request_sha256": "5ca20d519250ac44bb36cf79cd57162aea57d821be2d0d1c6491351a8caf0bdf"
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "subtask_id": "evidence-1",
             "task_id": "phase1-005",
             "tier": "local",
-            "timestamp": "2026-07-27T04:20:23.997933Z"
+            "timestamp": "2026-08-08T05:39:54.824124Z"
           },
           {
             "cached_input_tokens": 0,
-            "estimated_cost_usd": 0.00045,
-            "event_id": "65823f62-25ae-4b14-98ef-b55e8a4678bf",
+            "estimated_cost_usd": 0.00043749999999999995,
+            "event_id": "eb269d29-7d48-448c-af28-cbf1f1aab2f1",
             "event_type": "final_synthesis",
-            "input_tokens": 64,
+            "input_tokens": 63,
             "latency_ms": 25.0,
             "model": "deterministic-cloud-supervisor",
-            "output_tokens": 29,
+            "output_tokens": 28,
             "payload": {
               "full_source_bytes_sent": 0,
               "full_source_document_ids_sent": [],
-              "request_bytes": 541,
-              "request_sha256": "eefbb2796ccf51a790eab9db63307925eccc3df52847782bb962c5d64597fb94",
-              "total_elapsed_ms": 3239.882
+              "request_bytes": 540,
+              "request_sha256": "1effb83b08d6a0b32e71ad21db49d47d29e2947277b2d73e5868fac1b7424863",
+              "total_elapsed_ms": 2990.787
             },
             "retry_count": 0,
             "structured_output_valid": true,
             "task_id": "phase1-005",
             "tier": "cloud",
-            "timestamp": "2026-07-27T04:20:23.998668Z"
+            "timestamp": "2026-08-08T05:39:54.824597Z"
           }
         ]
       }
     ]
   },
   "requested_local_model": "qwen36-ultimate",
+  "resumed_from_checkpoint": true,
+  "router_version": "static-v1",
   "served_local_models": [
     "aeon"
   ],
@@ -1332,7 +1610,9 @@
       "local_tokens": 0,
       "mean_em": 1.0,
       "mean_f1": 1.0,
+      "mean_latency_ms": 25.0,
       "n": 5,
+      "pareto_efficient": true,
       "quality_retention": 1.0,
       "successful_tasks": 5,
       "total_cost_usd": 0.001575
@@ -1341,35 +1621,39 @@
       "citation_validity": 1.0,
       "cloud_token_reduction": 1.0,
       "cloud_tokens": 0,
-      "cost_per_success_usd": 0.003970904427090621,
-      "cost_reduction": -1.5212091600575368,
+      "cost_per_success_usd": 0.004130722343713084,
+      "cost_reduction": -1.6226808531511643,
       "delegation_share": 0.0,
       "evidence_validity": 1.0,
       "failures": 0,
       "local_tokens": 919,
       "mean_em": 0.2,
       "mean_f1": 0.48074074074074075,
+      "mean_latency_ms": 1982.7467249822803,
       "n": 5,
+      "pareto_efficient": true,
       "quality_retention": 0.48074074074074075,
       "successful_tasks": 1,
-      "total_cost_usd": 0.003970904427090621
+      "total_cost_usd": 0.004130722343713084
     },
     "static-colmo": {
       "citation_validity": 1.0,
-      "cloud_token_reduction": -0.7868852459016393,
-      "cloud_tokens": 654,
-      "cost_per_success_usd": 0.008011796077080266,
-      "cost_reduction": -4.086854652114455,
+      "cloud_token_reduction": -0.7814207650273224,
+      "cloud_tokens": 652,
+      "cost_per_success_usd": 0.007846594531243705,
+      "cost_reduction": -3.981964781742035,
       "delegation_share": 1.0,
       "evidence_validity": 1.0,
       "failures": 0,
-      "local_tokens": 1225,
+      "local_tokens": 1257,
       "mean_em": 0.2,
-      "mean_f1": 0.4780952380952381,
+      "mean_f1": 0.48074074074074075,
+      "mean_latency_ms": 2443.565374996979,
       "n": 5,
-      "quality_retention": 0.4780952380952381,
+      "pareto_efficient": false,
+      "quality_retention": 0.48074074074074075,
       "successful_tasks": 1,
-      "total_cost_usd": 0.008011796077080266
+      "total_cost_usd": 0.007846594531243705
     }
   }
 }

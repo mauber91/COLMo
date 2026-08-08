@@ -12,7 +12,7 @@ import random
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from colmo.schemas import Task, TaskSplit
 
@@ -78,7 +78,7 @@ def document_id_for_task(task: Task | Mapping[str, Any]) -> str:
 
 def read_split_manifest(path: str | Path) -> dict[str, Any]:
     """Load and minimally validate a split manifest written by this module."""
-    manifest = json.loads(Path(path).read_text())
+    manifest = cast(dict[str, Any], json.loads(Path(path).read_text()))
     if manifest.get("format_version") != MANIFEST_FORMAT_VERSION:
         raise ValueError("Not a supported QASPER document split manifest")
     return manifest

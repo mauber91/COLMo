@@ -1,7 +1,7 @@
 [project]
 name = "colmo"
 version = "0.1.0"
-description = "Verifier-gated cloud-local LLM delegation research harness"
+description = "Reproducible local-cloud LLM delegation research harness"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -17,8 +17,10 @@ colmo = "colmo.cli:app"
 
 [project.optional-dependencies]
 dev = [
+    "mypy>=1.17",
     "pytest>=8.0",
     "ruff>=0.4",
+    "types-pyyaml>=6.0",
 ]
 
 [build-system]
@@ -29,5 +31,13 @@ build-backend = "setuptools.build_meta"
 where = ["."]
 include = ["colmo*"]
 
+[tool.setuptools.package-data]
+colmo = ["prompts/*/*.txt"]
+
 [tool.ruff]
 line-length = 100
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["colmo", "scripts"]

@@ -1,51 +1,56 @@
-# Copy to configs/local.yaml (gitignored) and edit for your machine.
-# Set the local endpoint for your machine or private network.
+# Copy to configs/local.yaml (gitignored), fill every replace-* field, then run:
+# uv run colmo doctor --config configs/local.yaml --online
+
+config_version: "1"
 
 cloud:
-  provider: openai
-  model: gpt-4o
-  api_key_env: OPENAI_API_KEY
-  base_url: null
-  input_cost_per_1m: 2.50
-  output_cost_per_1m: 10.00
-  cached_input_cost_per_1m: 1.25
-  max_tokens: 4096
+  provider: deterministic
+  model: deterministic-gold-ceiling
+  pricing_key: cloud_supervisor
 
 local:
   provider: openai_compatible
-  # List models: curl http://<spark-tailscale-ip>:8000/v1/models
-  model: qwen36-ultimate
+  model: replace-with-served-model-alias
   base_url: http://127.0.0.1:8000/v1
-  api_key_env: LOCAL_API_KEY   # set to EMPTY for vLLM if required
+  api_key_env: LOCAL_API_KEY
+  max_tokens: 768
   pricing_method: gpu_runtime
-  gpu_hour_cost: 1.50          # replace with the selected pricing scenario
-  # Reasoning models need a higher budget than cloud APIs
-  max_tokens: 8192
-  extra_body:
-    chat_template_kwargs:
-      enable_thinking: false
-
-cloud_mini:
-  provider: openai
-  model: gpt-4o-mini
-  api_key_env: OPENAI_API_KEY
-  input_cost_per_1m: 0.15
-  output_cost_per_1m: 0.60
-  cached_input_cost_per_1m: 0.075
-  max_tokens: 4096
+  gpu_hour_cost: 1.50
+  pricing_key: local_worker
+  model_revision: replace-with-public-revision
+  serving_engine: replace-with-engine-version
+  quantization: replace-with-quantization
+  context_window_tokens: 32768
+  hardware: replace-with-hardware-and-power-mode
+  extra_body: {}
 
 experiment:
+  experiment_id: phase2-qasper-local
   seed: 42
-  temperature: 0.0
-  max_retries: 2
-  max_spot_checks: 1
-  timeout_seconds: 600
-  prompt_version: v1
-  cache_path: .cache/responses.sqlite
-  log_dir: results/logs
+  generation:
+    temperature: 0.0
+    max_tokens: 768
+    seed: 42
+  max_retries: 0
+  max_spot_checks: 0
+  timeout_seconds: 180
+  prompt_version: phase2-v1
+  router_version: static-v1
+  cache_path: null
+  log_dir: experiments/phase2-qasper-local/traces
+  trials: 1
 
 data:
-  domain_b_path: data/domain_b/qasper_subset.jsonl
+  dataset: qasper
+  dataset_version: qasper-dev-v0.3
+  preprocessing_version: qasper-normalized-task-v1
+  split_manifest: configs/datasets/qasper-development-pilot-v1.json
+  domain_b_path: data/domain_b/qasper-development-pilot-v1.jsonl
   pilot_size: 20
   full_size: 150
-  canary_rate: 0.3
+  canary_rate: 0.0
+
+chunking:
+  strategy: fixed_token
+  chunk_size_tokens: 2048
+  overlap_tokens: 256

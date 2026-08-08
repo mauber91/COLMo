@@ -17,9 +17,10 @@ from typing import Any
 
 from pydantic import Field, ValidationError
 
-from colmo.config import ChunkingConfig
+from colmo.config import ChunkingConfig, ChunkingStrategy
 from colmo.data.chunking import chunk_documents
 from colmo.harness.adapters.base import GenerationConfig, Message, ModelClient, ModelResponse
+from colmo.harness.prompts import PromptLoader
 from colmo.routing.static import StaticRoute, static_route
 from colmo.schemas import (
     Chunk,
@@ -110,6 +111,7 @@ class StaticCOLMoSystem:
         *,
         generation_config: GenerationConfig | None = None,
         chunking_config: ChunkingConfig | None = None,
+        prompts: PromptLoader | None = None,
         planner_max_subtasks: int = 4,
     ) -> None:
         if planner_max_subtasks < 1:
@@ -117,7 +119,10 @@ class StaticCOLMoSystem:
         self.cloud = cloud
         self.local = local
         self.generation_config = generation_config or GenerationConfig(temperature=0.0)
-        self.chunking_config = chunking_config or ChunkingConfig(strategy="section")
+        self.chunking_config = chunking_config or ChunkingConfig(
+            strategy=ChunkingStrategy.SECTION
+        )
+        self.prompts = prompts or PromptLoader(version="phase2-v1")
         self.planner_max_subtasks = planner_max_subtasks
 
     async def run(self, task: Task) -> StaticCOLMoResult:
@@ -217,12 +222,11 @@ class StaticCOLMoSystem:
             }
             for document in task.documents
         ]
-        prompt = (
-            "Return JSON only. Decompose the question into concise evidence-extraction jobs. "
-            "You may use only these document IDs; do not request source text. "
-            f"At most {self.planner_max_subtasks} jobs. Schema: "
-            '{"subtasks":[{"subtask_id":"s1","instruction":"...","document_ids":["doc"]}]}.\n'
-            f"Question: {task.question}\nDocuments: {json.dumps(documents, ensure_ascii=False)}"
+        prompt = self.prompts.render(
+            "plan",
+            max_subtasks=str(self.planner_max_subtasks),
+            question=task.question,
+            documents_json=json.dumps(documents, ensure_ascii=False),
         )
         response = await self.cloud.generate([Message("user", prompt)], self._json_config())
         trace.append(
@@ -274,11 +278,11 @@ class StaticCOLMoSystem:
             f"[CHUNK {chunk.chunk_id} DOCUMENT {chunk.document_id}]\n{chunk.text}"
             for chunk in chunks
         )
-        prompt = (
-            "Return JSON only. Answer the evidence-extraction instruction using only the supplied source. "
-            "Every citation must include document_id, chunk_id, and exact evidence_text copied from that chunk. "
-            'Schema: {"answer":"...","confidence":0.0,"citations":[{"document_id":"...","chunk_id":"...","evidence_text":"..."}]}.\n'
-            f"Question: {task.question}\nInstruction: {route.instruction}\nSource:\n{source}"
+        prompt = self.prompts.render(
+            "extract",
+            question=task.question,
+            instruction=route.instruction,
+            source=source,
         )
         try:
             response = await self.local.generate([Message("user", prompt)], self._json_config())
@@ -355,11 +359,10 @@ class StaticCOLMoSystem:
             }
             for result in results
         ]
-        prompt = (
-            "Return JSON only. Synthesize a direct answer using the local findings. "
-            "Use only the supplied citations verbatim; do not add citations. "
-            'Schema: {"answer":"...","citations":[{"document_id":"...","chunk_id":"..."}]}.\n'
-            f"Question: {task.question}\nLocal findings: {json.dumps(findings, ensure_ascii=False)}"
+        prompt = self.prompts.render(
+            "synthesize",
+            question=task.question,
+            findings_json=json.dumps(findings, ensure_ascii=False),
         )
         response = await self.cloud.generate([Message("user", prompt)], self._json_config())
         event = self._model_event(

@@ -75,12 +75,23 @@ local_ablations: [{provider: openai_compatible, model: smaller}]
         ChunkingConfig(chunk_size_tokens=10, overlap_tokens=10)
     with pytest.raises(ValidationError):
         AppConfig.model_validate({"cloud": {"provider": "x", "model": "x"}})
+    with pytest.raises(ValidationError):
+        AppConfig.model_validate(
+            {
+                "cloud": {"provider": "unsupported", "model": "cloud"},
+                "local": {"provider": "openai_compatible", "model": "local"},
+            }
+        )
+    with pytest.raises(ValidationError):
+        ChunkingConfig(strategy="unknown")
 
 
 def test_committed_default_config_remains_loadable():
     config = load_app_config("configs/default.yaml")
-    assert config.cloud.model == "gpt-4o"
-    assert config.local_ablations[0].name == "qwen3-8b"
+    assert config.cloud.model == "deterministic-gold-ceiling"
+    assert config.experiment.prompt_version == "phase2-v1"
+    assert config.data.pilot_size == 20
+    assert config.local.base_url == "http://127.0.0.1:8000/v1"
 
 
 def test_pricing_registry_calculates_cloud_and_local_costs():

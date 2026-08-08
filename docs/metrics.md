@@ -7,7 +7,7 @@ All aggregates use the same failure-inclusive task set unless explicitly labeled
 | Exact match | `1[prediction == a gold answer]` after documented normalization | Strict; report alongside F1. |
 | Token F1 | harmonic mean of token precision and recall against the best retained gold | Current QASPER harness uses normalized multi-gold F1; preserve answer kind. |
 | Quality retention | `quality(C) / quality(B)` | Undefined or unstable if the baseline quality is zero. Not a claim of equivalence. |
-| Cloud-token reduction | `1 - cloud_tokens(C) / cloud_tokens(B)` | Separate input, output, and cached tokens; not total cost. |
+| Cloud-token reduction | `1 - cloud_tokens(C) / cloud_tokens(B)` | Separate input, output, and cached tokens; not total cost. The deterministic diagnostic uses whitespace-token estimates and calls them cloud units. |
 | Total cost | cloud + local inference + retrieval/embedding + reranking + retries | State pricing scenario and date. |
 | Cost reduction | `1 - total_cost(C) / total_cost(B)` | Never infer from cloud tokens alone. |
 | Cost per successful task | `total_cost / successful_tasks` | Report task-completion denominator and failures. |

@@ -2,78 +2,296 @@
 
 \usepackage[margin=1in]{geometry}
 \usepackage{microtype}
-\usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{float}
 \usepackage{amsmath}
 \usepackage{hyperref}
 \usepackage{natbib}
 
-\title{Does Verification Matter? An Empirical Study of Gated Local--Cloud Delegation}
-\author{Anonymous}
-\date{}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\newcommand{\system}{COLMo}
+
+\title{Cloud Thinks, Local Reads?\\
+An Engineering Diagnostic of Local--Cloud LLM Delegation}
+\author{COLMo Project}
+\date{Technical report --- August 2026}
 
 \begin{document}
 
 \maketitle
 
 \begin{abstract}
-Context-heavy LLM workloads are dominated by token-expensive \emph{reading} over private corpora, not by high-level reasoning.
-Prior cloud--local decomposition systems such as MinionS report large cloud cost reductions with modest quality loss, while privacy-oriented pipelines such as PAPILLON gate single-turn API access but do not characterize multi-step delegation over long documents.
-We present \textbf{COLMo} (\textbf{C}loud \textbf{O}rchestrated \textbf{L}ocal \textbf{Mo}dels), a minimal verifier-gated architecture in which a frontier cloud supervisor decomposes tasks, routes subtasks, and synthesizes answers while locally hosted workers execute token-heavy operations over private context at near-zero marginal cost.
-COLMo adds an explicit verification loop---schema validation, evidence-consistency checks, and cloud spot-checks on filtered evidence---before aggregation, together with per-step privacy-boundary accounting via injected canaries.
-We conduct a pre-registered empirical study across document QA, code localization, and multi-step tool workflows, comparing COLMo against cloud-only, local-only, naive preprocessing, MinionS-style decomposition without verification, and a voluntary \emph{cloud-mini-workers} control that uses cheap cloud models as subtask executors.
-Our primary questions are whether supervised local execution achieves at least $3\times$ lower cloud token cost while retaining at least 95\% of cloud-only quality, whether verification is load-bearing for safe offloading, and whether local workers reduce canary leakage when cloud mini-models are competitive on the cost--quality Pareto frontier.
-We release code, versioned prompts, and frozen experiment configs to support reproducibility.
+Local language models can make token-heavy inference inexpensive, but cloud
+supervision introduces fixed planning and synthesis overhead and may reduce
+answer quality.  We present \system{} (Cloud Orchestrated Local Models), a
+typed, traceable harness for measuring this trade-off rather than assuming it.
+The current system uses a static cloud plan, a local evidence extractor, exact
+citation checks, and cloud synthesis.  We evaluate a real Qwen-based local
+endpoint on a frozen development diagnostic drawn from 20 QASPER questions over
+20 distinct papers.  The cloud condition is a gold-backed deterministic ceiling,
+not a live model.  At a declared \$1.50/GPU-hour local-compute rate, static
+\system{} reduces estimated cloud tokens by 95.3\% and configured cost by
+38.9\% relative to that ceiling, but retains only 29.3\% F1 (document-clustered
+95\% interval: 16.0--44.1\%) and incurs one citation-gate failure.  More
+importantly, local-only dominates static \system{} on quality, cost, cloud
+tokens, and latency.  The result falsifies the useful form of the current static
+orchestration policy: cheaper cloud communication is insufficient when the
+supervisor adds no quality.  We release normalized tasks, strict schemas,
+failure-inclusive rows, resumable checkpoints, prompt and input hashes, and a
+locked environment.  A live-cloud comparison, immutable local-model revision,
+second dataset, and semantic evaluation remain required before a general claim.
 \end{abstract}
 
-\section{Introduction}
-\label{sec:introduction}
+\section{Question and scope}
 
-% Context-heavy LLM work is token-expensive; cloud-orchestrated local execution is published
-% (MinionS) but not characterized with verification and privacy measurement on harder workflows.
+Cloud--local collaboration is attractive when a local worker can read a long
+source while a more capable remote model performs a small amount of planning or
+reasoning.  Prior systems report large reductions in remote-model cost under
+such protocols \citep{narayan2025minions}.  Query routers and cascades instead
+choose among model tiers at the request level \citep{chen2023frugalgpt,
+ding2024hybridllm}.  These approaches share a basic economic constraint:
 
-\section{Related Work}
-\label{sec:related-work}
+\begin{equation}
+\text{net savings} = \text{avoided cloud reading cost}
+ - \text{cloud supervision cost}
+ - \text{local runtime cost}
+ - \text{failure cost}.
+\end{equation}
 
-% MinionS, PAPILLON, cascades, agent verification.
+The aim of \system{} is to measure every term in this equation on paired tasks.
+Privacy is not the project goal.  Source exposure at the cloud boundary is
+recorded as an explanatory systems metric, but we make no privacy guarantee and
+do not evaluate PAPILLON's privacy-conscious delegation setting
+\citep{li2025papillon}.
 
-\section{Problem Formulation}
-\label{sec:problem}
+This report has deliberately narrow scope.  It documents an exploratory
+development diagnostic whose cloud side is deterministic.  It does not test a
+frontier cloud model, a learned router, semantic verification, retry policy, or
+the frozen QASPER test split.  Its contribution is an auditable negative result
+and the infrastructure needed to debug the next experiment.
 
-% Verifier-gated delegation; privacy boundary definition.
+\section{System}
 
-\section{COLMo v0}
-\label{sec:colmo}
+\subsection{Execution path}
 
-% Minimal system (not claiming novelty of decomposition).
+Each normalized task contains a question, one or more documents, stable IDs,
+multiple reference answers, and optional evidence.  Reference answers and gold
+evidence are used only after execution for grading.  The static delegated path
+is:
 
-\section{Experimental Setup}
-\label{sec:setup}
+\begin{enumerate}
+  \item A cloud planner receives the question and document metadata, but not
+        document text, and emits typed extraction routes.
+  \item A local OpenAI-compatible worker receives the selected token-attributed
+        chunks and emits an answer, confidence, and exact source citations.
+  \item A deterministic gate validates document IDs, canonical chunk IDs, and
+        evidence-text membership.
+  \item Cloud synthesis receives only validated findings and source locators.
+        A final gate rejects locators not produced by the local worker.
+\end{enumerate}
 
-% DGX Spark, Qwen3-27B/35B-A3B, domains, baselines, metrics.
+The diagnostic cloud adapter emits one fixed extraction job and synthesizes by
+echoing the highest-confidence validated local answer.  It never accesses a
+reference answer in the delegated path.  The cloud-only control is different by
+design: it returns a gold answer and is therefore an oracle ceiling.
+
+\subsection{Failure semantics and observability}
+
+Provider, timeout, structured-output, planning, synthesis, and citation failures
+are mapped to stable labels.  A failed task receives zero F1 and exact match in
+the primary aggregate while retaining all observed tokens, latency, and cost.
+Every call records tier, operation, provider-reported model identity, token
+usage, latency, configured cost, structured-output validity, and a SHA-256 of
+the cloud-bound request.  The runner commits one provenance-matched checkpoint
+after every system--task cell, allowing a long run to resume without repeating
+completed model calls.
+
+\section{Experimental design}
+
+\subsection{Dataset and selection}
+
+QASPER is a scientific-paper question-answering dataset with multiple answer
+annotations and supporting evidence \citep{dasigi2021qasper}.  We use the
+official development release (v0.3) and a committed document-disjoint manifest.
+A seeded round-robin procedure selects 20 development questions from 20 unique
+papers while covering answer kind, document-length tercile, and evidence-count
+strata.  The selected documents contain 496,458 characters in total, range from
+10,428 to 44,120 characters, and have a median length of 26,197.5 characters.
+Ten questions retain one answer annotation and ten retain two.  No validation
+or test ID is eligible for selection.
+
+The selection manifest records the IDs, strata, random seed, official-source
+SHA-256, split-manifest SHA-256, and its own canonical-content hash.  Scoring is
+maximum token F1 and exact match over retained gold annotations.  QASPER
+answer-type semantics are retained, although this small diagnostic is not
+powered for slice-level claims.
+
+\subsection{Systems and runtime}
+
+We compare three paired conditions:
+
+\begin{description}
+  \item[Cloud-only ceiling.] A deterministic adapter receives the same
+  serialized full-document prompt used by the baseline interface and returns
+  the first retained gold answer.  Its 1.0 F1 is by construction.
+  \item[Local-only.] The real local worker answers directly from the full source.
+  \item[Static \system{}.] The deterministic planner and synthesizer surround
+  the same local worker and deterministic citation gates.
+\end{description}
+
+The local request names \texttt{qwen36-ultimate}; completion responses report
+\texttt{aeon}.  The endpoint reports a vLLM-derived serving version
+\texttt{0.24.0+aeon.sm121a.dflash} and runs on a user-operated NVIDIA DGX Spark.
+Temperature is zero, maximum output is 768 tokens, and model thinking is
+disabled.  The public weight revision and quantization were not exposed by the
+endpoint, which prevents independent model-level reproduction.
+
+Cloud token counts in this diagnostic are deterministic whitespace-token
+estimates, not provider billing tokens.  They are priced at \$2.50 per million
+input units and \$10.00 per million output units.  Local cost is measured model
+latency repriced at \$1.50/GPU-hour.  Thus dollar values are a declared scenario,
+not an invoice.  All comparisons use the same counting and pricing functions.
+
+\subsection{Statistical analysis}
+
+The primary analysis is paired and failure-inclusive.  We resample source-paper
+clusters with replacement 10,000 times using seed 42 and report percentile 95\%
+intervals for static \system{} minus cloud-only.  Since this pilot contains one
+question per paper, cluster and task resampling coincide here; retaining the
+cluster implementation prevents invalidly narrow intervals in larger runs with
+repeated papers.  Cost sensitivity holds cloud charges fixed and reprices
+measured local runtime from \$0 to \$3 per GPU-hour.
 
 \section{Results}
-\label{sec:results}
 
-% Cost--quality--privacy Pareto; ablations.
+\begin{table}[H]
+\centering
+\small
+\caption{Failure-inclusive QASPER development diagnostic.  Cost is the declared
+scenario; the cloud-only condition is a gold-backed deterministic ceiling.}
+\label{tab:main}
+\begin{tabular}{lrrrrrr}
+\toprule
+System & F1 & EM & Cloud units & Cost (\$) & Mean latency & Failures \\
+\midrule
+Cloud-only ceiling & 1.000 & 1.000 & 77,904 & 0.201840 & 0.025 s & 0 \\
+Local-only          & 0.324 & 0.100 & 0      & 0.095229 & 11.428 s & 0 \\
+Static \system{}    & 0.293 & 0.100 & 3,684  & 0.123361 & 12.732 s & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\section{Analysis}
-\label{sec:analysis}
+Table~\ref{tab:main} shows that the local worker can answer some questions but
+is far below the oracle ceiling.  Static orchestration does not recover the
+gap.  Its F1 delta relative to the ceiling is $-0.707$ (95\% CI:
+$[-0.840,-0.559]$), corresponding to 29.3\% quality retention (95\% CI:
+16.0--44.1\%).  The sole static-system failure occurs when no locally returned
+evidence survives exact citation validation.
 
-% Error taxonomy; when verification matters; catch-rate.
+The system does reduce estimated cloud communication: the mean paired delta is
+$-3711.0$ cloud units per task (95\% CI: $[-4399.8,-3061.6]$).  At the declared
+local rate, the mean cost delta is $-\$0.003924$ per task (95\% CI:
+$[-\$0.005341,-\$0.002580]$), or 38.9\% lower aggregate configured cost than the
+ceiling.  That saving is purchased with a mean 12.707-second latency increase
+(95\% CI: 10.804--14.727 seconds) and a large quality loss.
 
-\section{Limitations}
-\label{sec:limitations}
+\begin{table}[H]
+\centering
+\small
+\caption{Static \system{} cost sensitivity from measured local runtime.}
+\label{tab:sensitivity}
+\begin{tabular}{rrrr}
+\toprule
+Local rate (\$/GPU-h) & Ceiling cost (\$) & Static cost (\$) & Reduction \\
+\midrule
+0.00 & 0.201840 & 0.017670 & 91.2\% \\
+0.25 & 0.201840 & 0.035285 & 82.5\% \\
+0.75 & 0.201840 & 0.070515 & 65.1\% \\
+1.50 & 0.201840 & 0.123361 & 38.9\% \\
+3.00 & 0.201840 & 0.229051 & $-13.5$\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-% Single machine, English only, static router, simulated PII canaries.
+The break-even local rate against the configured ceiling is
+\$2.61/GPU-hour (Table~\ref{tab:sensitivity}).  This number is conditional on
+the diagnostic token estimator and oracle response lengths.  It should not be
+transferred to a live provider without rerunning the baseline.
+
+The strongest finding is a dominance result.  Local-only has higher F1, lower
+configured cost, zero cloud units, and lower mean latency than static \system{}.
+The supervisor therefore adds overhead without adding quality.  Optimizing its
+prompt or token count cannot by itself make the current policy useful; the next
+version must supply a real capability unavailable to the local worker, such as
+targeted reasoning, verification, or escalation.
+
+\section{What the diagnostic found}
+
+The smoke fixtures had suggested that fixed supervision overhead fails to
+amortize on short documents.  The QASPER diagnostic changes the diagnosis.
+Longer documents do make cloud-token displacement visible, but static planning
+and echo synthesis still fail to improve the local answer.  The main bottleneck
+is now quality, not only fixed token overhead.
+
+This distinction matters for engineering priorities.  A learned router is
+premature because every current task follows the same local route and the
+supervisor has no corrective action.  Semantic verification is also not yet an
+implemented claim: current ``verification'' checks only whether cited text and
+locators resolve to the source.  The next informative experiment should freeze
+initial local outputs, apply auditable verifier decisions, and measure detected,
+falsely rejected, corrected, and escalated errors with their incremental cost.
+
+\section{Reproducibility}
+
+The repository includes the exact configuration, pricing registry, selection
+manifest, packaged prompt templates, dependency lock, per-task rows, raw typed
+results, run records, and 60 resumable checkpoints.  A run manifest records the
+parent Git commit, SHA-256 of dirty source state, Python/platform identity,
+input hashes, prompt-bundle hash, command, configured model alias, and served
+model identity.  Strict Pydantic schemas reject unknown configuration fields;
+Ruff, strict mypy, pytest, a deterministic end-to-end run, and wheel construction
+run in CI.
+
+After installing the frozen environment, the diagnostic is rebuilt by running
+the \texttt{qasper-pilot} and \texttt{phase2-qasper} Make targets.  The online
+doctor command validates the selected experiment config and served model alias
+before the run begins; the README gives the complete invocation.
+
+Endpoint URLs are environment-specific.  The checkpoint file supports
+\texttt{--resume}; provenance mismatches fail before any row is reused.
+
+\section{Limitations and next gates}
+
+This is an exploratory diagnostic with $N=20$, one local endpoint, one run per
+cell, and no blinded human assessment.  The deterministic ceiling is not a
+credible estimate of live-cloud quality, tokenization, latency, or billing.
+Token F1 favors lexical overlap and does not establish semantic correctness.
+Exact citation validity establishes source linkage, not entailment.  The local
+model's public revision, quantization, and power draw are unknown.  There is no
+second dataset, cloud-mini control, repeatability subset, real retrieval
+ablation, or verifier intervention.  The frozen test split remains untouched.
+
+Accordingly, we do not claim that \system{} saves money in deployment.  The
+next go/no-go gate is a paired development run with a live cloud-only baseline
+and frozen local outputs.  The static system should not advance to the test set
+unless a supervisor intervention makes it nondominated on at least one
+meaningful quality--cost--latency axis.  A second long-document dataset and
+immutable serving provenance are required before generalization.
 
 \section{Conclusion}
-\label{sec:conclusion}
 
-% Supervised local execution cuts cloud spend; verification makes offloading safe;
-% privacy is the local-worker advantage when cloud-mini is competitive on cost--quality.
+The current static policy demonstrates that moving document reading off cloud
+can sharply reduce estimated cloud communication, but it also demonstrates why
+that metric is not the objective.  Static \system{} retains only 29.3\% of an
+oracle ceiling and is dominated by local-only.  The useful research question is
+therefore not whether local inference is cheap; it is whether scarce cloud work
+can correct enough local errors to justify its overhead.  The repository now
+makes that question measurable, resumable, and falsifiable.
 
+\begingroup
+\small
 \bibliographystyle{plainnat}
 \bibliography{references}
+\endgroup
 
 \end{document}

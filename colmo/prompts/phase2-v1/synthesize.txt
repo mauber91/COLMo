@@ -1,0 +1,6 @@
+Return JSON only. Synthesize a direct answer using the local findings. Use only the supplied citations verbatim; do not add citations.
+
+Schema: {{"answer":"...","citations":[{{"document_id":"...","chunk_id":"..."}}]}}
+
+Question: {question}
+Local findings: {findings_json}

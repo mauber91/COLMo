@@ -1,0 +1,54 @@
+config_version: "1"
+
+cloud:
+  provider: deterministic
+  model: deterministic-gold-ceiling
+  pricing_key: cloud_supervisor
+
+local:
+  provider: openai_compatible
+  model: qwen36-ultimate
+  base_url: http://100.82.97.34:8000/v1
+  api_key_env: LOCAL_API_KEY
+  max_tokens: 768
+  pricing_method: gpu_runtime
+  gpu_hour_cost: 1.50
+  pricing_key: local_worker
+  model_revision: not-exposed-by-serving-endpoint
+  serving_engine: vllm-0.24.0+aeon.sm121a.dflash
+  quantization: not-reported
+  context_window_tokens: 229376
+  hardware: NVIDIA DGX Spark (user-operated)
+  extra_body:
+    chat_template_kwargs:
+      enable_thinking: false
+
+experiment:
+  experiment_id: phase2-qasper-qwen-diagnostic-v1
+  seed: 42
+  generation:
+    temperature: 0.0
+    max_tokens: 768
+    seed: 42
+  max_retries: 0
+  timeout_seconds: 180
+  prompt_version: phase2-v1
+  router_version: static-v1
+  cache_path: null
+  log_dir: experiments/phase2-qasper-qwen-diagnostic-v1/traces
+  trials: 1
+
+data:
+  dataset: qasper
+  dataset_version: qasper-dev-v0.3
+  preprocessing_version: qasper-normalized-task-v1
+  split_manifest: configs/datasets/qasper-development-pilot-v1.json
+  domain_b_path: data/domain_b/qasper-development-pilot-v1.jsonl
+  pilot_size: 20
+  full_size: 150
+  canary_rate: 0.0
+
+chunking:
+  strategy: fixed_token
+  chunk_size_tokens: 2048
+  overlap_tokens: 256

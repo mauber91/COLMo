@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any
+from typing import Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -22,7 +22,7 @@ class SchemaModel(BaseModel):
         return self.model_dump_json(exclude_none=True)
 
     @classmethod
-    def from_json(cls, value: str):
+    def from_json(cls, value: str) -> Self:
         return cls.model_validate_json(value)
 
 
@@ -133,7 +133,7 @@ class Task(SchemaModel):
 
     @field_validator("reference_answer")
     @classmethod
-    def answers_are_nonempty(cls, answer: str | list[str] | None):
+    def answers_are_nonempty(cls, answer: str | list[str] | None) -> str | list[str] | None:
         if isinstance(answer, str) and not answer.strip():
             raise ValueError("reference_answer cannot be blank")
         if isinstance(answer, list) and (not answer or any(not item.strip() for item in answer)):

@@ -10,7 +10,7 @@
 - Token counts: deterministic whitespace-token proxy reported by the mock adapters
 - Cloud cost: configured token price; local cost: configured GPU-runtime scenario
 - Fixture SHA-256: `943354c22fd3aa6651a45e880d5cec995c4595c28bb0954a7eadadfa345796d9`
-- Config SHA-256: `b2c39ca922733a40d662256926ff66ca522ce08c4d55f34cbc2191d0411c8e09`
+- Config SHA-256: `ea8e88466dc133a49db45b3e5f70ec25c1c041c85bcef0a477e6e06ed4a2d717`
 - Pricing: `phase1-mock-v1` (`72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72`)
 - Reproduce: `uv run colmo phase1-demo`
 

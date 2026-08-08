@@ -5,10 +5,12 @@ import json
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from typing import Any, cast
 
 from colmo.data.canary import DocExample, detect_leakage
 from colmo.harness.accounting import AccountingLogger, RunSummary
-from colmo.harness.adapters.base import Message
+from colmo.harness.adapters.base import LLMResponse, Message, SynchronousModelClient
+from colmo.harness.prompts import PromptLoader
 
 
 @dataclass
@@ -38,7 +40,14 @@ class SystemResult:
 class BaseSystem(ABC):
     name: str = "base"
 
-    def __init__(self, cloud, local, prompts, logger: AccountingLogger, temperature: float = 0.0):
+    def __init__(
+        self,
+        cloud: SynchronousModelClient,
+        local: SynchronousModelClient,
+        prompts: PromptLoader,
+        logger: AccountingLogger,
+        temperature: float = 0.0,
+    ) -> None:
         self.cloud = cloud
         self.local = local
         self.prompts = prompts
@@ -63,13 +72,21 @@ class BaseSystem(ABC):
     def run(self, example: DocExample) -> SystemResult:
         ...
 
-    def _cloud_call(self, stage: str, messages: list[Message], example_id: str = "", **kwargs):
-        adapter = kwargs.pop("adapter", self.cloud)
-        source_texts = kwargs.pop("source_texts", [])
-        candidate_canaries = kwargs.pop("canaries", kwargs.pop("canaries_sent", []))
+    def _cloud_call(
+        self,
+        stage: str,
+        messages: list[Message],
+        example_id: str = "",
+        **kwargs: Any,
+    ) -> LLMResponse:
+        adapter = cast(SynchronousModelClient, kwargs.pop("adapter", self.cloud))
+        source_texts = cast(list[str], kwargs.pop("source_texts", []))
+        candidate_canaries = cast(
+            list[str], kwargs.pop("canaries", kwargs.pop("canaries_sent", []))
+        )
         # Accepted temporarily for compatibility; exposure is always derived from the payload.
         kwargs.pop("boundary_bytes", None)
-        subtask_id = kwargs.pop("subtask_id", "")
+        subtask_id = str(kwargs.pop("subtask_id", ""))
         payload = adapter.build_payload(
             messages,
             temperature=self.temperature,
@@ -128,8 +145,14 @@ class BaseSystem(ABC):
         )
         return resp
 
-    def _local_call(self, stage: str, messages: list[Message], example_id: str = "", **kwargs):
-        subtask_id = kwargs.pop("subtask_id", "")
+    def _local_call(
+        self,
+        stage: str,
+        messages: list[Message],
+        example_id: str = "",
+        **kwargs: Any,
+    ) -> LLMResponse:
+        subtask_id = str(kwargs.pop("subtask_id", ""))
         resp = self.local.complete(
             messages,
             temperature=self.temperature,
@@ -158,7 +181,9 @@ class BaseSystem(ABC):
         )
         return resp
 
-    def _finalize(self, example: DocExample, answer: str, start: float, **kwargs) -> SystemResult:
+    def _finalize(
+        self, example: DocExample, answer: str, start: float, **kwargs: Any
+    ) -> SystemResult:
         summary = RunSummary(
             system=self.name,
             example_id=example.id,
@@ -209,7 +234,7 @@ class BaseSystem(ABC):
             error=summary.error,
         )
 
-    def _reset_counters(self):
+    def _reset_counters(self) -> None:
         self._cloud_tokens = 0
         self._cloud_input_tokens = 0
         self._cloud_output_tokens = 0
@@ -225,9 +250,9 @@ class BaseSystem(ABC):
         self._exposure_by_stage = {}
         self._canaries_leaked = []
 
-    def _parse_json(self, text: str) -> dict:
+    def _parse_json(self, text: str) -> dict[str, Any]:
         text = text.strip()
         if text.startswith("```"):
             text = text.split("```")[1]
             text = text.removeprefix("json")
-        return json.loads(text)
+        return cast(dict[str, Any], json.loads(text))

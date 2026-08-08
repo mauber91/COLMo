@@ -1,0 +1,138 @@
+{
+  "manifest_version": "colmo-run-manifest-v1",
+  "created_at": "2026-08-08T05:44:43.046709Z",
+  "experiment_id": "phase2-qasper-qwen-diagnostic-v1",
+  "command": "uv run colmo phase2-run --config configs/experiments/phase2-qasper-qwen-diagnostic.yaml --output-dir experiments/phase2-qasper-qwen-diagnostic-v1 --report reports/phase2_qasper_qwen_diagnostic_v1.md --resume",
+  "selected_systems": [
+    "cloud-only",
+    "local-only",
+    "static-colmo"
+  ],
+  "source": {
+    "git_commit": "3814a3cb82315673142417282e4f839ef9522eb4",
+    "dirty": true,
+    "source_state_sha256": "5bd59fc763c1a0724514cfe603e183bdb58ce75cb52fa8ae4f053fd7eab7ae17"
+  },
+  "runtime": {
+    "python": "3.12.11",
+    "platform": "macOS-26.5.2-arm64-arm-64bit"
+  },
+  "inputs": {
+    "config": {
+      "path": "configs/experiments/phase2-qasper-qwen-diagnostic.yaml",
+      "sha256": "4916c138f57327866714655dd387780e321b4045a009d7921495dde1b3ba416d"
+    },
+    "pricing": {
+      "path": "configs/pricing/phase1.yaml",
+      "sha256": "72d562fdb82d56b342218f06cbb1730679c522a11a714a988860c0de98b03d72"
+    },
+    "dataset": {
+      "path": "data/domain_b/qasper-development-pilot-v1.jsonl",
+      "sha256": "2aabb28b8e23646ffd45544495c5e57f176bc7c7d18dc1a82173803e4da42af4"
+    },
+    "dependency_lock": {
+      "path": "uv.lock",
+      "sha256": "ce7004e67410c111ec9ba18868315fbec56e1b4b6ab5016e5c6a248a2167109d"
+    },
+    "split_manifest": {
+      "path": "configs/datasets/qasper-development-pilot-v1.json",
+      "sha256": "255a4b2732ec8f5383bab6833ae268a9d898db8c5dbfff1e1b6dbe925ca8554f"
+    }
+  },
+  "prompt_version": "phase2-v1",
+  "prompt_bundle_sha256": "8a1bb22a7289a41bfb6d419de82045cb85434fb6a44f4b0fd630c85f4316d379",
+  "config": {
+    "cloud": {
+      "name": null,
+      "provider": "deterministic",
+      "model": "deterministic-gold-ceiling",
+      "base_url": null,
+      "api_key_env": null,
+      "max_tokens": null,
+      "input_cost_per_1m": null,
+      "output_cost_per_1m": null,
+      "cached_input_cost_per_1m": null,
+      "pricing_method": null,
+      "gpu_hour_cost": null,
+      "pricing_key": "cloud_supervisor",
+      "model_revision": null,
+      "serving_engine": null,
+      "quantization": null,
+      "context_window_tokens": null,
+      "hardware": null,
+      "extra_body": {}
+    },
+    "local": {
+      "name": null,
+      "provider": "openai_compatible",
+      "model": "qwen36-ultimate",
+      "base_url": "http://100.82.97.34:8000/v1",
+      "api_key_env": "LOCAL_API_KEY",
+      "max_tokens": 768,
+      "input_cost_per_1m": null,
+      "output_cost_per_1m": null,
+      "cached_input_cost_per_1m": null,
+      "pricing_method": "gpu_runtime",
+      "gpu_hour_cost": 1.5,
+      "pricing_key": "local_worker",
+      "model_revision": "not-exposed-by-serving-endpoint",
+      "serving_engine": "vllm-0.24.0+aeon.sm121a.dflash",
+      "quantization": "not-reported",
+      "context_window_tokens": 229376,
+      "hardware": "NVIDIA DGX Spark (user-operated)",
+      "extra_body": {
+        "chat_template_kwargs": {
+          "enable_thinking": false
+        }
+      }
+    },
+    "experiment": {
+      "experiment_id": "phase2-qasper-qwen-diagnostic-v1",
+      "seed": 42,
+      "generation": {
+        "temperature": 0.0,
+        "max_tokens": 768,
+        "top_p": null,
+        "seed": 42
+      },
+      "temperature": null,
+      "max_tokens": null,
+      "max_retries": 0,
+      "max_spot_checks": 0,
+      "timeout_seconds": 180.0,
+      "prompt_version": "phase2-v1",
+      "router_version": "static-v1",
+      "cache_path": null,
+      "log_dir": "experiments/phase2-qasper-qwen-diagnostic-v1/traces",
+      "trials": 1,
+      "max_task_budget_usd": null,
+      "deterministic_timestamp": null
+    },
+    "data": {
+      "dataset": "qasper",
+      "dataset_version": "qasper-dev-v0.3",
+      "preprocessing_version": "qasper-normalized-task-v1",
+      "split_manifest": "configs/datasets/qasper-development-pilot-v1.json",
+      "domain_b_path": "data/domain_b/qasper-development-pilot-v1.jsonl",
+      "pilot_size": 20,
+      "full_size": 150,
+      "canary_rate": 0.0
+    },
+    "chunking": {
+      "strategy": "fixed_token",
+      "chunk_size_tokens": 2048,
+      "overlap_tokens": 256
+    },
+    "cloud_mini": null,
+    "local_ablations": [],
+    "config_version": "1"
+  },
+  "served_model_identities": {
+    "cloud": [
+      "deterministic-gold-ceiling"
+    ],
+    "local": [
+      "aeon"
+    ]
+  }
+}

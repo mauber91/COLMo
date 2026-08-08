@@ -15,8 +15,10 @@ local:
 experiment:
   experiment_id: phase1-five-task
   seed: 42
-  temperature: 0.0
-  max_tokens: 128
+  generation:
+    temperature: 0.0
+    max_tokens: 128
+    seed: 42
   max_retries: 0
   timeout_seconds: 30
   prompt_version: v1
@@ -24,6 +26,8 @@ experiment:
   cache_path: null
   log_dir: experiments/phase1-five-task/traces
   trials: 1
+  # Fixed because Phase 1 is a byte-reproducible scripted experiment.
+  deterministic_timestamp: 2026-07-26T00:00:00Z
 
 data:
   dataset: colmo-phase1-fixture

@@ -1,135 +1,214 @@
-# COLMo
+# COLMo — Cloud Orchestrated Local Models
 
-**Cloud Orchestrated Local Models** — an experimental harness for testing whether a frontier cloud supervisor can delegate token-heavy document work to local models at a better quality–cost trade-off.
+COLMo is an experimental harness for one economic question:
 
-## Overview
+> Can scarce cloud-model work supervise token-heavy local inference cheaply
+> enough to preserve quality and reduce total cost?
 
-COLMo tests a systems hypothesis: cloud models may be best used for planning, verification, escalation, and synthesis, while local models perform high-volume reading, extraction, and compression. The primary outcome is quality, cloud-token use, total cost, and latency—not privacy.
+Privacy is not the objective. The primary outcomes are task quality, configured
+total cost, cloud communication, latency, and operational failures.
 
-The split:
+## Current answer
 
-| Tier | Role | Token volume |
-|------|------|--------------|
-| **Cloud supervisor** | Decompose tasks, route subtasks, verify outputs, synthesize the final answer | Low |
-| **Local workers** | Read document chunks, extract spans, summarize, compare — the heavy lifting | High |
+**The implemented static policy is not yet useful.** On a frozen 20-paper
+QASPER development diagnostic, it displaced most estimated cloud communication
+but retained only 29.3% of a deterministic oracle ceiling's F1. More
+importantly, local-only beat static COLMo on quality, configured cost, cloud
+units, and latency. That dominance result sets the next engineering target: a
+cloud intervention must correct local errors, not merely wrap them in planning
+and synthesis calls.
 
-Under a selected delegation policy, the supervisor receives structured worker outputs and only the source material required for verification or escalation. Cloud-only and full-document escalation deliberately send more context. Local inference is not free: all reported comparisons must include a stated local-cost assumption.
+| System | N | F1 | EM | Cloud units | Cost scenario | Mean model latency | Failures |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Gold-backed deterministic ceiling | 20 | 1.000 | 1.000 | 77,904 | $0.201840 | 0.025 s | 0 |
+| Qwen-based local-only | 20 | 0.324 | 0.100 | 0 | $0.095229 | 11.428 s | 0 |
+| Static COLMo | 20 | 0.293 | 0.100 | 3,684 | $0.123361 | 12.732 s | 1 |
 
-This repo empirically tests whether that split works:
+Static COLMo's paired quality retention is 29.3% (document-clustered 95%
+interval: 16.0–44.1%). At the declared $1.50/GPU-hour local rate, configured
+cost is 38.9% below the ceiling and the local-compute break-even rate is
+$2.61/GPU-hour. These are scenario values, not provider bills: deterministic
+cloud calls use reproducible whitespace-token estimates, while the local server
+reports its own tokens and measured latency. The ceiling returns gold answers
+and is not a live cloud-model baseline.
 
-1. **Quality and cost** — can delegation reduce cloud tokens and total cost without materially reducing answer quality?
-2. **Verification** — does verification and selective escalation justify their added cost and latency?
-3. **Routing** — when is local execution appropriate and when should the supervisor escalate?
+Read the [full diagnostic](reports/phase2_qasper_qwen_diagnostic_v1.md), the
+[machine-readable run](experiments/phase2-qasper-qwen-diagnostic-v1/results.json),
+or the [five-page technical report](paper/main.pdf).
 
-Cloud exposure is a secondary measurement. Canary probes record literal canaries present in cloud-bound requests; they are not a general privacy guarantee.
+## Reproduce the evidence
 
-**Local deployment:** NVIDIA DGX Spark serving **qwen36-ultimate** (vLLM, OpenAI-compatible API) over Tailscale.
-
-**Positioned against:** [MinionS](https://proceedings.mlr.press/v267/narayan25a.html) (ICML 2025), [PAPILLON](https://aclanthology.org/2025.naacl-long.173/) (NAACL 2025).
-
-## Quick start
+COLMo supports Python 3.12+ and commits the exact `uv` dependency graph.
 
 ```bash
-# COLMo requires Python 3.12+.
-# Install uv: https://docs.astral.sh/uv/
-uv venv --python 3.12
-uv sync --extra dev
+# Locked environment and all local quality gates.
+make sync
+make check
+make build
 
-# Run the fixed five-task, no-API baseline experiment.
+# Offline deterministic experiment; no credentials or model server.
+uv run colmo doctor
 uv run colmo phase1-demo
-
-# Run static delegation against the configured GX10 local endpoint.
-# The smoke uses a deterministic cloud control until a live cloud model is configured.
-uv run colmo phase2-smoke
-
-# Configure (copy example, then set cloud API key)
-cp configs/local.yaml.example configs/local.yaml
-export OPENAI_API_KEY=sk-...
-export LOCAL_API_KEY=EMPTY   # vLLM on Spark often accepts any bearer token
-
-# Download the deterministic seed=42 working subset. Record its SHA-256 and IDs
-# before treating any evaluation split as frozen.
-uv run python scripts/download_qasper.py
-
-# Set `local.base_url` in configs/local.yaml for your own local server, then verify it.
-curl http://YOUR_LOCAL_HOST:8000/v1/models
-
-# Run 20-example pilot (dry-run mode works without API keys)
-uv run python scripts/run_pilot.py --config configs/local.yaml --dry-run
-
-# Run with live models
-uv run python scripts/run_pilot.py --config configs/local.yaml
 ```
 
-## Repository layout
+The QASPER diagnostic needs the official source release and an
+OpenAI-compatible local endpoint. The committed selection manifest rebuilds
+the same 20 development questions from 20 distinct papers.
 
+```bash
+# Download the official QASPER dev source, verify its hash, and build the pilot.
+make qasper-pilot
+
+# Edit local.base_url/model in a copied experiment config when not on the
+# author's Tailscale network, then validate before spending GPU time.
+uv run colmo doctor \
+  --config configs/experiments/phase2-qasper-qwen-diagnostic.yaml \
+  --online
+
+# Three paired systems × 20 tasks. One checkpoint is flushed after every cell.
+make phase2-qasper
+
+# Recover an interrupted provenance-matched run without repeating completed calls.
+make phase2-qasper-resume
 ```
-colmo/                  # Python package
-  schemas.py            # Typed task, trace, delegation, and run contracts
-  config.py             # Validated experiment configuration
-  pricing.py            # Versioned token and GPU-runtime cost models
-  phase1.py             # Reproducible five-task baseline experiment
-  phase2.py             # Real-GX10 static-delegation smoke experiment
-  harness/              # LLM adapters, accounting, cache, prompts
-  systems/              # COLMo v0 + baselines
-  data/                 # Dataset loaders, canary injection
-  metrics/              # Quality, cost, privacy metrics
-configs/                # Frozen experiment configs
-docs/                   # Research plan, related work, pre-registration
-prompts/v1/             # Versioned prompt templates
-scripts/                # Pilot and full-run entry points
-research/               # Project context notes
+
+The author's endpoint requested `qwen36-ultimate` and reported `aeon` in
+completion responses. The exact public weight revision and quantization are not
+exposed, so model-level reproduction is not claimed. Replace the endpoint and
+record the immutable revision for an external run.
+
+## Architecture
+
+```text
+normalized Task(question, documents, grading labels)
+  │
+  ├─ inference view strips grading labels
+  │
+  ├─ cloud plan(question + document metadata; no source text)
+  │    └─ typed extraction routes
+  │
+  ├─ local extract(selected token-attributed chunks)
+  │    └─ answer + confidence + exact evidence citations
+  │
+  ├─ deterministic citation gate(document, canonical chunk, exact text)
+  │
+  ├─ cloud synthesis(validated findings + locators only)
+  │
+  ├─ final locator gate
+  │
+  └─ failure-inclusive paired evaluation
+       ├─ per-task rows and typed call records
+       ├─ document-cluster bootstrap intervals
+       ├─ local-compute price sensitivity and Pareto status
+       ├─ resumable provenance-matched checkpoints
+       └─ source/config/data/pricing/lock/prompt manifest
 ```
 
-## Documentation
+The current cloud planner and synthesizer are deterministic controls. The
+cloud-only control is an explicit gold-backed ceiling; reference answers never
+enter the delegated path. A failed timeout, provider call, JSON contract, or
+citation gate receives zero quality while retaining incurred cost and latency.
 
-- [CONTEXT.md](CONTEXT.md) — **start here for LLM agents** (project state, done, next)
-- [Research plan](docs/RESEARCH_PLAN.md) — full 17-section plan
-- [Related work](docs/RELATED_WORK.md) — one-sentence-delta table
-- [Pre-registration](docs/PRE_REGISTRATION.md) — frozen hypotheses
-- [Pre-registration amendments](docs/PRE_REGISTRATION_AMENDMENTS.md) — dated corrections
-- [Evaluation protocol](docs/evaluation_protocol.md) — Phase 1 scope, controls, and analysis rules
-- [Metric definitions](docs/metrics.md) — formulas and aggregation rules
-- [Cost model](docs/cost_model.md) — pricing assumptions and sensitivity analysis
-- [Phase 1 decision record](docs/adr/0001-phase-one-boundaries.md) — deliberately deferred work
-- [Implementation plan](docs/implementation_plan.md) — delivered scope and prioritized next steps
-- [Deterministic comparison](reports/phase1_baseline_comparison.md) — five-task harness validation
-- [Initial context](research/initial-fable.md) — DGX Spark deployment notes
+The core interfaces are strict and provider-neutral:
 
-## Systems implemented
+| Interface | Enforced invariant |
+|---|---|
+| `Task` | Stable document/task IDs; evidence refers to a supplied document; labels stay outside inference views |
+| `ModelClient` | Deterministic, cloud, and local adapters return the same token/latency contract |
+| `StaticCOLMoSystem` | Cloud planning cannot read source text; synthesis can use only validated local locators |
+| `TraceEvent` / `RunRecord` | Calls, failures, costs, usage, validation, and request fingerprints stay task-attributed |
+| `Phase2Checkpoint` | A completed system/task cell is reused only when experiment, config, and data hashes match |
+| `RunManifest` | Commit/dirty source, config, data, split, pricing, lockfile, prompts, and served identities are fingerprinted |
 
-| System | Module |
-|--------|--------|
-| COLMo v0 | `colmo.systems.colmo_v0` |
-| Cloud-only | `colmo.systems.baselines.cloud_only` |
-| Local-only | `colmo.systems.baselines.cloud_only.LocalOnlySystem` |
-| Typed cloud/local baselines | `colmo.systems.typed_baselines` |
-| Static COLMo | `colmo.systems.static_colmo` |
-| Naive preprocess | `colmo.systems.baselines.naive_preprocess` |
-| Cloud-mini-workers | `colmo.systems.baselines.cloud_mini_workers` |
-| MinionS-style | `colmo.systems.baselines.minions_style` |
-| No-verifier ablation | `colmo.systems.baselines.minions_style.ColmoNoVerifierSystem` |
+See [architecture](docs/architecture.md), [reproducibility](docs/reproducibility.md),
+[evaluation protocol](docs/evaluation_protocol.md), and [cost model](docs/cost_model.md).
 
-## Current Phase 2 status
+## Experimental controls
 
-Phase 2 is active. The repository now includes a document-disjoint QASPER split manifest, normalized async baselines, static cloud/local delegation, chunk-attributed local findings, deterministic citation validation, cloud-boundary request fingerprints, and a real GX10 smoke command. The requested local alias is `qwen36-ultimate`; the endpoint currently reports the served identity as `aeon`, which is retained as a reproducibility caveat.
+- The QASPER pilot is selected only from the committed development membership;
+  validation and frozen-test IDs cannot enter it.
+- Selection is seeded and document-diverse, stratifying by answer kind,
+  document-length tercile, and evidence count.
+- All three systems use identical tasks, labels, decoding settings, failure
+  policy, and pricing functions.
+- Multi-gold F1/EM retain QASPER answer annotations and unanswerable semantics.
+- Primary aggregates include failures and their observed resource use.
+- Uncertainty uses 10,000 seeded paired bootstrap resamples clustered by paper.
+- Local runtime is repriced at fixed GPU-hour scenarios; cloud units and dollars
+  are reported separately.
+- Prompts are versioned, packaged into the wheel, and content-hashed.
+- The original pre-registration is immutable; corrections are dated in
+  [amendments](docs/PRE_REGISTRATION_AMENDMENTS.md).
 
-| Artifact | Tasks | Systems | Purpose |
-|---|---:|---|---|
-| Phase 1 deterministic comparison | 5 paired fixtures | Cloud-only, local-only | Validate orchestration, accounting, grading, traces, and report generation |
-| Historical live local-only pilot | 20 QASPER tasks | Local-only | Early observation only; not a matched COLMo comparison |
-| Phase 2 GX10 smoke | 5 paired fixtures | Cloud control, local-only, static COLMo | Real local endpoint integration and contract validation; deterministic cloud |
+## Commands
 
-The smoke completed without protocol, parsing, or citation failures and confirmed that static cloud calls received zero complete source-document bytes. It does not establish quality parity or savings: the cloud supervisor is deterministic, the fixture has only five tasks, and static orchestration increased cloud tokens and configured cost in this run. See [the smoke report](reports/phase2_gx10_smoke.md) and [the implementation plan](docs/implementation_plan.md) for the Phase 2 exit gates.
+| Command | Network | Purpose |
+|---|---|---|
+| `make check` | None | Ruff, strict mypy, and pytest |
+| `make build` | None | Build wheel and source distribution; prompts must be packaged |
+| `uv run colmo doctor` | None | Validate data, split, prompts, and pricing before a run |
+| `uv run colmo doctor --config … --online` | Local endpoint | Verify reachability and configured model alias |
+| `uv run colmo phase1-demo` | None | Reproduce deterministic paired harness evidence |
+| `uv run colmo phase2-run --help` | Local endpoint | Run or resume paired cloud-ceiling/local/static experiments |
+| `make qasper-pilot` | QASPER S3 | Download official source and rebuild the frozen pilot |
+| `make phase2-qasper` | Local endpoint | Run the 60-cell QASPER diagnostic |
+| `make phase2-lfm-smoke` | Local endpoint | Run the matched five-task lightweight-worker smoke |
 
-## Known limitations
+There are no notebooks in the evidence path. Tables are generated by tested
+Python from JSON/JSONL artifacts. The old seven-system prototype is retained
+under `scripts/legacy/` only for historical migration and is not a source of
+current claims.
 
-- The QASPER split memberships are frozen, but the Phase 2 development pilot has not yet run on them.
-- Local GPU-runtime cost is explicit; measured electricity, hardware amortization, retrieval, and reranking inputs still need live sensitivity scenarios.
-- The GX10 smoke uses a deterministic cloud supervisor because no live cloud API key is configured; its quality ceiling, cloud cost, and cloud latency are controls rather than model observations.
-- The five-task output is an intermediate artifact, not a statistical evaluation or failure-analysis report.
-- Verification, routing, and ablation results remain experimental; do not infer quality parity or savings from mock runs.
+## Artifact contract
 
-## License
+Each Phase 2 experiment directory contains:
 
-TBD
+```text
+results.json        aggregate metrics, uncertainty, sensitivity, and raw results
+per_task.jsonl      one failure-inclusive row per task × system
+run_records.jsonl   validated call events and final records
+checkpoints.jsonl   resumable provenance-matched system/task cells
+manifest.json       source revision and immutable-input fingerprints
+```
+
+The primary diagnostic lives in
+`experiments/phase2-qasper-qwen-diagnostic-v1/`. The official QASPER source and
+normalized task text are intentionally not committed; their hashes and the
+deterministic reconstruction path are.
+
+## Repository map
+
+```text
+colmo/
+  schemas.py             strict task, citation, trace, and run contracts
+  config.py              forbidden-extra YAML models and serving provenance
+  phase2.py              paired runner, checkpoints, artifacts, failure taxonomy
+  statistics.py          document-cluster bootstrap and cost sensitivity
+  evaluation_phase2.py   pairing checks, aggregates, Pareto analysis, reports
+  systems/static_colmo.py
+                         static plan → local evidence → citation gate → synthesis
+  harness/adapters/      deterministic and OpenAI-compatible clients
+  prompts/               installed, versioned prompt bundles
+configs/                 experiments, frozen dataset memberships, pricing scenarios
+experiments/             committed machine-readable evidence
+reports/                 generated human-readable diagnostics
+scripts/                 deterministic dataset tools; isolated legacy entry point
+tests/                   contracts, adversarial failures, statistics, resume, E2E
+docs/                    architecture, protocol, cost, ADRs, pre-registration
+paper/                   evidence-matched TeX source and rendered technical report
+```
+
+## Claim boundary
+
+The repository currently establishes that the harness can design, execute,
+resume, evaluate, and falsify a local–cloud policy. It does **not** establish
+deployment savings, live-cloud parity, semantic citation correctness, privacy,
+or generalization beyond this QASPER development diagnostic.
+
+Before a serious external claim, the project still needs a live paired cloud
+baseline, immutable public local-model provenance, frozen-output verifier and
+escalation ablations, a blinded semantic audit, repeatability trials, and a
+second long-document dataset. The frozen QASPER test split should remain
+untouched until those gates are met.
+
+No open-source license has been selected yet.

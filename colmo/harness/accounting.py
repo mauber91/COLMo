@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -57,11 +58,17 @@ class RunSummary:
 class AccountingLogger:
     """Append-only JSONL logger for per-call and per-example accounting."""
 
-    def __init__(self, log_dir: str | Path):
+    def __init__(
+        self,
+        log_dir: str | Path,
+        *,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
         self.log_dir = Path(log_dir)
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self.calls_path = self.log_dir / "calls.jsonl"
         self.runs_path = self.log_dir / "runs.jsonl"
+        self.clock = clock
 
     def log_call(self, record: CallRecord) -> None:
         with self.calls_path.open("a") as f:
@@ -91,7 +98,7 @@ class AccountingLogger:
         subtask_id: str = "",
     ) -> CallRecord:
         record = CallRecord(
-            timestamp=time.time(),
+            timestamp=self.clock(),
             system=system,
             stage=stage,
             role=role,

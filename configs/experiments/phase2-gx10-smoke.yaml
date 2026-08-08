@@ -14,6 +14,11 @@ local:
   pricing_method: gpu_runtime
   gpu_hour_cost: 1.50
   pricing_key: local_worker
+  model_revision: not-exposed-by-serving-endpoint
+  serving_engine: vllm-0.24.0+aeon.sm121a.dflash
+  quantization: not-reported
+  context_window_tokens: 229376
+  hardware: NVIDIA DGX Spark (user-operated)
   extra_body:
     chat_template_kwargs:
       enable_thinking: false
@@ -21,11 +26,14 @@ local:
 experiment:
   experiment_id: phase2-gx10-smoke
   seed: 42
-  temperature: 0.0
-  max_tokens: 1024
+  generation:
+    temperature: 0.0
+    max_tokens: 1024
+    seed: 42
   max_retries: 0
+  max_spot_checks: 0
   timeout_seconds: 180
-  prompt_version: phase2-inline-v1
+  prompt_version: phase2-v1
   router_version: static-v1
   cache_path: null
   log_dir: experiments/phase2-gx10-smoke/traces

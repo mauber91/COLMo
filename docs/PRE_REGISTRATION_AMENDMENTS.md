@@ -49,3 +49,40 @@ remain supported as a compatibility view of the first annotation.
 Subsets generated before this correction should be regenerated so their JSONL rows contain the
 multi-gold metadata. Results from the old single-gold evaluator must not be pooled with corrected
 results.
+
+## 2026-08-08 — Failure-inclusive primary analysis correction
+
+**Classification:** correction of an analysis defect, made before any live
+cloud multi-system pilot or frozen-test access.
+
+The original exclusion rule dropped local OOMs and examples exceeding the
+timeout. That policy can make the local/delegated conditions appear better by
+removing their hardest operational failures. The corrected primary analysis is
+intention-to-treat-style: timeout, provider, parsing, OOM, and citation-gate
+failures remain in the paired task set, receive zero task quality, and retain
+their observed cost and latency. Completed-case analysis may be reported only
+as a labeled secondary diagnostic.
+
+This correction changes the exclusion policy in the original registration. It
+does not change task membership, system outputs, or the directional hypotheses.
+Results using the old failure exclusion must not be pooled with corrected
+failure-inclusive aggregates.
+
+## 2026-08-08 — Deterministic-ceiling QASPER diagnostic
+
+**Classification:** exploratory engineering diagnostic, not a pre-registered
+hypothesis test.
+
+Before credentials and immutable identity for a live cloud supervisor were
+available, the project ran 20 QASPER development questions from 20 distinct
+papers through a gold-backed deterministic cloud-only ceiling, a real Qwen-based
+local worker, and deterministic-cloud/static-COLMo orchestration. The selection
+was frozen before observing system outputs and covers answer kind, document
+length, and evidence count.
+
+The deterministic ceiling has oracle answers, fixed 25 ms latency, and
+whitespace-token estimates. It cannot support H1/H2 live-cloud claims. Its role
+is to diagnose the local path, orchestration overhead, failure handling, cost
+sensitivity, and experiment infrastructure. The diagnostic adds seeded paired
+bootstrap intervals clustered by paper and a Pareto analysis; both are
+exploratory until a live-cloud run is frozen.

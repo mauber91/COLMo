@@ -1,37 +1,91 @@
-# Phase 1–2 evaluation protocol
+# Evaluation protocol
 
-## Purpose and scope
+## Scope
 
-Phase 1 establishes a reproducible document-QA harness. It tests cloud-only and local-only under the same task representation, prompts where applicable, decoding settings, retry policy, timeout, and grader. It does not establish that delegated COLMo is better than either baseline; static delegation, verification, escalation, routing, ablations, and a frozen-test claim belong to later phases.
+COLMo evaluates whether cloud-supervised local work changes the paired
+quality–cost–communication–latency trade-off. The current QASPER artifact is an
+exploratory development diagnostic with a deterministic gold-backed ceiling; it
+is not a live-cloud hypothesis test.
 
-The research question is whether cloud-supervised local work can improve the quality–cost trade-off. Privacy is secondary: cloud exposure is measured as source-derived bytes/tokens and literal canaries in cloud-bound requests.
+## Dataset controls
 
-## Dataset and splits
+- Use the official QASPER development source and record its byte-level SHA-256.
+- Preserve all usable answer annotations, answer kinds, evidence, and
+  unanswerable semantics.
+- Assign complete papers, not questions, to development, validation, and test.
+- Select the diagnostic only from development membership and at most one
+  question per paper.
+- Freeze selection seed, IDs, strata, and source/split hashes before execution.
+- Never send reference answers or gold evidence to a model or router feature.
+- Do not access frozen test membership until the development/validation gate is
+  passed and the final matrix is frozen.
 
-QASPER source version, download checksum, preprocessing version, inclusion rules, task IDs, document IDs, and resulting JSONL SHA-256 must be recorded in a run manifest. The committed `qasper-domain-b-splits-v1.json` manifest freezes document-disjoint development, validation, and test memberships with source, task, and manifest hashes. The five-task Phase 2 GX10 smoke fixture is separate and remains a harness diagnostic, not a frozen evaluation result.
+## Paired systems
 
-Before tuning any policy, create and commit (or publish as an immutable artifact) document-level development, validation, and test ID lists. Questions from one source paper must not cross splits. Prompts, chunking, retrieval settings, model selection, and thresholds may use development/validation only. The test list is read only for the final evaluation. Reference answers and evidence are grading-only inputs and must not be sent to models or router features.
+Every compared system receives the same task IDs, document text, answer-format
+contract, decoding configuration, timeout, grader, and failure policy. Record
+unavoidable provider differences such as context limits. A comparison is
+invalid if task membership, labels, prompt version, or failure treatment differ.
 
-## Systems and fairness controls
+The current three systems are:
 
-Phase 1 compares cloud-only and local-only. Each system receives the same question, source document, task IDs, answer-format instruction, maximum task budget, timeout, and retry policy. Record unavoidable intrinsic differences, such as provider-specific context limits. A comparison is invalid if task membership, prompt version, grader, or failure treatment differs.
+1. a deterministic gold-backed cloud-only ceiling;
+2. a real local-only full-document worker;
+3. deterministic planning/synthesis around the same local worker with exact
+   citation gates.
 
-Future delegated conditions must retain the same controls and include static, rule-based, and verified policies before any learned router. Cloud-only counterfactual cost must come from an actual run on the same tasks.
+The ceiling's answer quality is oracle by construction. Its reproducible
+whitespace-token estimates are reported as cloud units, not provider billing
+tokens. Future live-cloud conditions must use provider-reported usage and
+immutable model/provider identity.
 
-## Required run record
+## Required records
 
-One manifest per invocation must include: run/experiment IDs; commit; UTC start/end; Python and dependency lock hashes; dataset/version/preprocessing/checksums and split-ID hash; config and prompt hashes; model provider, public model revision or immutable endpoint identity, serving engine/version, quantization, context limit, decoding settings, and hardware/power mode; pricing version/date/scenario; seed; and command line.
+The invocation manifest records commit and dirty-source identity, runtime,
+command, config/data/split/pricing/lock hashes, prompt-bundle hash, selected
+systems, secret-free validated config, and configured/served model identities.
 
-Each call trace must include parent task/subtask, role and stage, model/provider, start/end or latency, input/output/cached tokens, estimated cost, retries, structured-output validity, acceptance/escalation decision, request-payload hash, and source-derived boundary bytes/tokens. Retain raw payloads only in a protected local audit store when necessary.
+Each call record retains parent task/subtask, stage, tier, model, tokens, cost,
+latency, structured-output validity, request hash, and source-boundary byte
+counts. Each system/task checkpoint contains the row, typed run record, and raw
+typed result plus config/data provenance.
 
-Primary analysis is failure-inclusive: timeout, provider failure, parsing failure, and OOM count as unsuccessful task outcomes and retain their observed cost/latency. A completed-case analysis may be reported separately and labeled secondary.
+## Failure policy
 
-## Quality and analysis
+Primary analysis is failure-inclusive. Timeout, provider, OOM, parsing,
+planning, synthesis, and citation-gate failures receive zero task quality and
+retain observed cost/latency. A completed-case view may be secondary only. All
+systems must contain identical task IDs; duplicates or unmatched pairs are an
+error.
 
-Use QASPER-compatible multi-gold scoring and report answer kind. Do not rely solely on an LLM judge. Later full evaluations add evidence/citation checks and a blinded stratified human or semantic audit.
+## Metrics and uncertainty
 
-For a final frozen evaluation, report task count, mean and median where relevant, paired per-task deltas, bootstrap 95% confidence intervals clustered by source document, and operational-failure rates. Clearly separate statistical, practical, and economic significance. Do not make a parity or savings claim from a mock run, a single trial, or a changing task set.
+- Multi-gold normalized token F1 and exact match.
+- Cloud/local input/output tokens or explicitly labeled estimated units.
+- Configured total cost and cost per successful task.
+- Model latency, operational failures, delegation share, exact citation
+  validity, and exact source-link evidence validity.
+- Paired candidate-minus-baseline deltas and quality-retention ratio.
+- 10,000 seeded percentile bootstrap resamples clustered by source paper.
+- Local-runtime price sensitivity and break-even GPU-hour rate.
+- Pareto status over quality (maximize), cost, cloud communication, and latency
+  (minimize).
 
-## Reproduction recipe
+Exact citation validity is not semantic entailment. Token F1 is not sufficient
+for a final paper claim; a future live study requires blinded answer/evidence
+labels and adjudication.
 
-Use Python 3.12 and `uv` where available, copy the local config template, run deterministic mock mode first, and archive the manifest with JSONL call/run traces. A clean-checkout reproduction is complete only when the released dependency lock, frozen IDs, dataset artifact/checksum, prompts, config, and report generator reproduce the published table.
+## Reproduction
+
+```bash
+make sync
+make check
+make qasper-pilot
+uv run colmo doctor \
+  --config configs/experiments/phase2-qasper-qwen-diagnostic.yaml \
+  --online
+make phase2-qasper
+```
+
+An interrupted run resumes with `make phase2-qasper-resume`; provenance
+mismatches fail before any checkpoint is reused.

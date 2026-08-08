@@ -15,6 +15,7 @@ from colmo.harness.adapters.mock import DeterministicMockAdapter
 from colmo.harness.prompts import PromptLoader
 from colmo.metrics import multi_gold_exact_match, multi_gold_token_f1
 from colmo.pricing import PricingMethod, load_pricing_registry
+from colmo.reproducibility import build_run_manifest, write_run_manifest
 from colmo.schemas import ExecutionTier, OperationType, RunRecord, Task, TraceEvent
 from colmo.systems.baselines.cloud_only import CloudOnlySystem, LocalOnlySystem
 
@@ -122,18 +123,32 @@ def run_phase1_demo(
     trace_dir.mkdir(parents=True, exist_ok=True)
     # Accounting is append-only in production; a fixed demo run replaces its
     # own known artifacts so repeated invocations remain exactly five tasks.
-    for artifact in (trace_dir / "calls.jsonl", trace_dir / "runs.jsonl"):
-        artifact.unlink(missing_ok=True)
-    logger = AccountingLogger(trace_dir)
+    for trace_artifact in (trace_dir / "calls.jsonl", trace_dir / "runs.jsonl"):
+        trace_artifact.unlink(missing_ok=True)
+    if config.experiment.deterministic_timestamp is None:
+        raise ValueError("Phase 1 config must define experiment.deterministic_timestamp")
+    fixed_timestamp = config.experiment.deterministic_timestamp.timestamp()
+    # Phase 1 is a byte-reproducible scripted experiment. Injecting its clock
+    # keeps append-only accounting records stable without changing production
+    # log timestamps.
+    logger = AccountingLogger(trace_dir, clock=lambda: fixed_timestamp)
     prompts = PromptLoader(version=config.experiment.prompt_version)
-    common = {
-        "cloud": cloud,
-        "local": local,
-        "prompts": prompts,
-        "logger": logger,
-        "temperature": config.experiment.generation.temperature,
-    }
-    systems = [CloudOnlySystem(**common), LocalOnlySystem(**common)]
+    systems = [
+        CloudOnlySystem(
+            cloud,
+            local,
+            prompts,
+            logger,
+            config.experiment.generation.temperature,
+        ),
+        LocalOnlySystem(
+            cloud,
+            local,
+            prompts,
+            logger,
+            config.experiment.generation.temperature,
+        ),
+    ]
 
     rows: list[dict[str, Any]] = []
     for system in systems:
@@ -203,6 +218,7 @@ def run_phase1_demo(
             event_id=f"{row['system']}:{row['task_id']}:answer",
             event_type=OperationType.FINAL_SYNTHESIS,
             tier=tier,
+            timestamp=config.experiment.deterministic_timestamp,
             task_id=row["task_id"],
             model=model,
             provider="mock",
@@ -260,5 +276,19 @@ def run_phase1_demo(
         pricing_version=pricing.pricing_version,
         command="uv run colmo phase1-demo",
     )
-    report_path.write_text(report)
+    report_path.write_text(report, encoding="utf-8")
+    manifest = build_run_manifest(
+        config=config,
+        config_path=config_path,
+        pricing_path=pricing_path,
+        dataset_path=fixture_path,
+        command="uv run colmo phase1-demo",
+        selected_systems=[system.name for system in systems],
+        prompt_names=["cloud_only"],
+        served_model_identities={
+            "cloud": [config.cloud.model],
+            "local": [config.local.model],
+        },
+    )
+    write_run_manifest(manifest, output_dir / "manifest.json")
     return artifact
