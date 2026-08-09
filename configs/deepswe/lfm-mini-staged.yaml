@@ -1,0 +1,20 @@
+# Each phase gets this autonomous local budget; three phases allow 54 calls.
+agent:
+  step_limit: 18
+
+model:
+  model_class: litellm
+  cost_tracking: ignore_errors
+  model_kwargs:
+    api_base: http://100.82.97.34:8001/v1
+    drop_params: true
+    max_retries: 0
+    max_tokens: 1536
+    parallel_tool_calls: false
+    seed: 0
+    temperature: 0
+    timeout: 600
+    tool_choice:
+      type: function
+      function:
+        name: bash

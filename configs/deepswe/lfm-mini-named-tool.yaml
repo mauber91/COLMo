@@ -1,0 +1,21 @@
+# Tool-reliability ablation. This differs from the stock LFM baseline only by
+# pinning the single bash function so vLLM schema-constrains tool arguments.
+agent:
+  step_limit: 250
+
+model:
+  model_class: litellm
+  cost_tracking: ignore_errors
+  model_kwargs:
+    api_base: http://100.82.97.34:8001/v1
+    drop_params: true
+    max_retries: 0
+    max_tokens: 4096
+    parallel_tool_calls: false
+    seed: 0
+    temperature: 0
+    timeout: 600
+    tool_choice:
+      type: function
+      function:
+        name: bash

@@ -1,0 +1,28 @@
+{{ instruction }}
+
+## Cloud supervisor plan
+
+This is one planning intervention. You own the implementation and tests; the
+supervisor will not choose commands or write code for you.
+
+1. Create the requested branch. Map the existing serialization conventions
+   before editing: inspect `s2/encode.go`, built-in Shape `Encode`/`Decode`
+   methods and type tags, then the complete `ShapeIndex` state in
+   `s2/shapeindex.go`.
+2. Write a small public-API round-trip test first. Cover an empty index, more
+   than one built-in shape type, preserved shape IDs, iteration without an
+   explicit rebuild, and one truncated-input error. Use it as your fast loop.
+3. Design a versioned, deterministic format. Preserve sparse shape IDs and the
+   fully built cell structure, not only geometry. Reuse existing encoders for
+   built-in shapes rather than inventing parallel geometry formats.
+4. Decode into temporary state and publish it only after complete validation.
+   Bound every decoded count before allocation and validate type tags,
+   references, edge IDs, ordering, and truncation so malformed input returns an
+   error instead of panicking or partially mutating the receiver.
+5. Run the focused test after each coherent change, then the relevant `s2`
+   package tests, formatting, and the broader Go test suite. Review the diff,
+   remove scratch artifacts, commit, and submit.
+
+Progress rule: do not repeat an unchanged inspection or failing experiment.
+After three read-only steps, either add the focused test or make the smallest
+coherent implementation change justified by what you found.

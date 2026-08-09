@@ -1,4 +1,4 @@
-.PHONY: sync check test lint type build phase1 qasper-pilot phase2-smoke phase2-lfm-smoke phase2-qasper phase2-qasper-resume
+.PHONY: sync check test lint type build phase1 qasper-pilot phase2-smoke phase2-lfm-smoke phase2-qasper phase2-qasper-resume deepswe-prepare deepswe-lfm-smoke deepswe-lfm-named-tool-smoke deepswe-lfm-cloud-plan-paired deepswe-lfm-cloud-staged
 
 sync:
 	uv sync --frozen --extra dev --python 3.12
@@ -9,7 +9,7 @@ test:
 	uv run pytest -q
 
 lint:
-	uv run ruff check colmo tests scripts
+	uv run ruff check colmo benchmarks tests scripts
 
 type:
 	uv run mypy
@@ -45,3 +45,22 @@ phase2-qasper-resume:
 		--output-dir experiments/phase2-qasper-qwen-diagnostic-v1 \
 		--report reports/phase2_qasper_qwen_diagnostic_v1.md \
 		--resume
+
+deepswe-prepare:
+	uv run --python 3.12 python scripts/prepare_deepswe.py
+
+deepswe-lfm-smoke: deepswe-prepare
+	PYTHONPATH=$(CURDIR) uvx --python 3.12 --from datacurve-pier==0.3.0 pier run \
+		--config configs/deepswe/lfm-smoke.yaml
+
+deepswe-lfm-named-tool-smoke: deepswe-prepare
+	PYTHONPATH=$(CURDIR) uvx --python 3.12 --from datacurve-pier==0.3.0 pier run \
+		--config configs/deepswe/lfm-smoke-named-tool.yaml
+
+deepswe-lfm-cloud-plan-paired: deepswe-prepare
+	PYTHONPATH=$(CURDIR) uvx --python 3.12 --from datacurve-pier==0.3.0 pier run \
+		--config configs/deepswe/lfm-geo-paired.yaml
+
+deepswe-lfm-cloud-staged: deepswe-prepare
+	PYTHONPATH=$(CURDIR) uvx --python 3.12 --from datacurve-pier==0.3.0 pier run \
+		--config configs/deepswe/lfm-geo-staged.yaml

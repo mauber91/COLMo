@@ -1,0 +1,7 @@
+{
+  "name": "DeepSWE",
+  "task_count": 113,
+  "source_url": "https://github.com/datacurve-ai/deep-swe.git",
+  "source_revision": "435ee89ec2f2e2289f33b0da4f992f0b7b7266b9",
+  "pier_version": "0.3.0"
+}

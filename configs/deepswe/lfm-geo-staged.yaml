@@ -1,0 +1,33 @@
+job_name: deepswe-geo-lfm-staged-cloud-v2
+jobs_dir: results/deepswe
+n_attempts: 1
+n_concurrent_trials: 1
+quiet: false
+
+retry:
+  max_retries: 0
+
+environment:
+  type: docker
+  delete: true
+
+agents:
+  - import_path: benchmarks.deepswe.pip_mini_swe_agent:StagedCloudPipMiniSweAgent
+    model_name: hosted_vllm/lfm2.5-2.6b
+    env:
+      MSWEA_API_KEY: local-not-a-secret
+    kwargs:
+      version: 2.4.6
+      config_file: configs/deepswe/lfm-mini-staged.yaml
+      cost_limit: 0
+      model_class: litellm
+      phase_prompt_paths:
+        - configs/deepswe/prompts/geo-shapeindex-phase-1.j2
+        - configs/deepswe/prompts/geo-shapeindex-phase-2.j2
+        - configs/deepswe/prompts/geo-shapeindex-phase-3.j2
+
+datasets:
+  - path: .cache/deep-swe/tasks
+    task_names:
+      - geo-shapeindex-serialization
+    n_tasks: 1
