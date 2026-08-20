@@ -69,6 +69,11 @@ def paired_cluster_bootstrap(
     if samples < 1:
         raise ValueError("bootstrap samples must be positive")
     pairs = _paired_rows(rows, candidate=candidate, baseline=baseline)
+    costs_complete = all(
+        int(row.get("incomplete_cost_events", 0)) == 0
+        for pair in pairs
+        for row in pair
+    )
     clusters: dict[str, list[tuple[Mapping[str, Any], Mapping[str, Any]]]] = defaultdict(list)
     for candidate_row, baseline_row in pairs:
         candidate_document = str(candidate_row.get("document_id") or candidate_row["task_id"])
@@ -80,10 +85,11 @@ def paired_cluster_bootstrap(
     rng = random.Random(seed)
     metric_fields = {
         "f1_delta": "f1",
-        "cost_delta_usd": "total_cost_usd",
         "cloud_token_delta": "cloud_tokens",
         "latency_delta_ms": "latency_ms",
     }
+    if costs_complete:
+        metric_fields["cost_delta_usd"] = "total_cost_usd"
 
     def values_for(
         selected: Sequence[str], field: str
@@ -138,6 +144,12 @@ def paired_cluster_bootstrap(
         "ci95_low": _percentile(retention_values, 0.025) if retention_values else None,
         "ci95_high": _percentile(retention_values, 0.975) if retention_values else None,
     }
+    if not costs_complete:
+        estimates["cost_delta_usd"] = {
+            "estimate": None,
+            "ci95_low": None,
+            "ci95_high": None,
+        }
     return {
         "method": "paired document-cluster percentile bootstrap",
         "candidate": candidate,
@@ -146,6 +158,7 @@ def paired_cluster_bootstrap(
         "clusters": len(cluster_ids),
         "samples": samples,
         "seed": seed,
+        "cost_estimate_complete": costs_complete,
         "estimates": estimates,
     }
 
@@ -173,6 +186,22 @@ def cost_sensitivity(
                 float(row.get("local_latency_ms", 0.0)) for row in selected
             )
             / 3_600_000.0,
+        }
+    costs_complete = all(
+        int(row.get("incomplete_cost_events", 0)) == 0
+        for row in collected
+        if str(row["system"]) in {baseline, candidate}
+    )
+    if not costs_complete:
+        return {
+            "method": "measured runtime repriced at fixed GPU-hour scenarios",
+            "baseline": baseline,
+            "candidate": candidate,
+            "components": components,
+            "cost_estimate_complete": False,
+            "scenarios": [],
+            "candidate_break_even_gpu_hour_usd": None,
+            "break_even_feasible_at_nonnegative_rate": False,
         }
     scenarios: list[dict[str, Any]] = []
     for rate in rates_usd_per_gpu_hour:
@@ -208,6 +237,7 @@ def cost_sensitivity(
         "baseline": baseline,
         "candidate": candidate,
         "components": components,
+        "cost_estimate_complete": True,
         "scenarios": scenarios,
         "candidate_break_even_gpu_hour_usd": break_even,
         "break_even_feasible_at_nonnegative_rate": break_even is not None and break_even >= 0.0,

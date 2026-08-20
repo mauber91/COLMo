@@ -47,6 +47,9 @@ The dirty-source hash includes tracked diffs and untracked source files under
 `colmo/`, `scripts/`, and `configs/`, plus `pyproject.toml` and `uv.lock`. It
 intentionally excludes reports and experiment outputs so rerunning an
 experiment does not change the identity of the code that produced it.
+Installed `colmo` package contents are always folded into the same source-state
+hash, including when execution occurs outside Git or inside an unrelated Git
+checkout.
 
 `created_at` records the invocation and is intentionally non-deterministic.
 Scientific outputs from Phase 1 are deterministic independently of that field.
@@ -57,10 +60,15 @@ Scientific outputs from Phase 1 are deterministic independently of that field.
 - `run_records.jsonl` validates against `RunRecord` and retains failed calls.
 - `checkpoints.jsonl` contains one provenance-matched cell per completed
   `(system, task)` and supports `--resume` without repeating completed calls.
+  Pricing, split-manifest, dependency-lock, prompt-bundle, installed-package,
+  and dirty-source identities must still match.
 - Aggregation rejects unmatched paired task sets and duplicates.
+- Aggregation rejects mixed provider-reported identities for a configured model
+  role; an unreported identity remains unknown rather than becoming the alias.
 - Prompt assets ship in the built wheel; execution does not depend on the
   checkout working directory.
-- Dry runs never read from or write to the live response cache.
+- Phase 2 live-evidence assembly rejects dry-run substitution and response
+  caches; deterministic controls must be configured and injected explicitly.
 - Local inference cost is explicit even when the hardware is already owned.
 - Paired intervals use seeded document-cluster resampling; cost sensitivity
   reprices recorded local model latency without changing cloud charges.

@@ -58,7 +58,7 @@ def phase2_run(
         typer.Option(help="Reuse provenance-matched system/task checkpoints."),
     ] = False,
 ) -> None:
-    """Run a paired deterministic-cloud/real-local Phase 2 experiment."""
+    """Run a paired configured-cloud/real-local Phase 2 experiment."""
     artifact = run_phase2_smoke(
         config_path=config,
         pricing_path=pricing,

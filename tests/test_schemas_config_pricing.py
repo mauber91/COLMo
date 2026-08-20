@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from colmo.config import AppConfig, ChunkingConfig, load_app_config
+from colmo.config import AppConfig, ChunkingConfig, GenerationConfig, load_app_config
 from colmo.pricing import ModelPricing, PricingMethod, PricingRegistry
 from colmo.schemas import (
     Citation,
@@ -116,3 +116,33 @@ def test_pricing_registry_calculates_cloud_and_local_costs():
     assert registry.cost_for_runtime("local", 1800) == pytest.approx(2.0)
     with pytest.raises(ValueError, match="cannot exceed"):
         registry.cost_for_tokens("cloud", input_tokens=1, output_tokens=0, cached_input_tokens=2)
+
+
+def test_zero_cached_input_rate_is_not_replaced_by_the_standard_rate():
+    pricing = ModelPricing(
+        pricing_method=PricingMethod.TOKEN,
+        input_per_million_tokens=1.0,
+        output_per_million_tokens=0.0,
+        cached_input_per_million_tokens=0.0,
+    )
+
+    assert pricing.token_cost(
+        input_tokens=1_000_000,
+        output_tokens=0,
+        cached_input_tokens=200_000,
+    ) == pytest.approx(0.8)
+
+
+def test_experiment_assignment_preserves_typed_generation_config() -> None:
+    config = AppConfig.model_validate(
+        {
+            "cloud": {"model": "cloud"},
+            "local": {"model": "local"},
+            "experiment": {"generation": {"max_tokens": 128}},
+        }
+    )
+
+    config.experiment.timeout_seconds = 30.0
+
+    assert isinstance(config.experiment.generation, GenerationConfig)
+    assert config.experiment.generation.max_tokens == 128

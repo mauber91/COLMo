@@ -10,6 +10,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from colmo.harness.adapters.base import GenerationConfig
+
 
 class ConfigModel(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
@@ -26,13 +28,6 @@ class ChunkingStrategy(StrEnum):
     FIXED_TOKEN = "fixed_token"
     SECTION = "section"
     SEMANTIC = "semantic"
-
-
-class GenerationConfig(ConfigModel):
-    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
-    max_tokens: int | None = Field(default=None, gt=0)
-    top_p: float | None = Field(default=None, gt=0.0, le=1.0)
-    seed: int | None = None
 
 
 class ModelConfig(ConfigModel):
@@ -104,7 +99,12 @@ class ExperimentConfig(ConfigModel):
         if not isinstance(value, dict):
             return value
         result = dict(value)
-        generation = dict(result.get("generation") or {})
+        existing_generation = result.get("generation")
+        if isinstance(existing_generation, GenerationConfig):
+            # Assignment validation supplies the already-validated nested model;
+            # replacing it with a dict would corrupt unrelated assignments.
+            return result
+        generation = dict(existing_generation or {})
         if result.get("temperature") is not None:
             generation.setdefault("temperature", result["temperature"])
         if result.get("max_tokens") is not None:

@@ -52,3 +52,17 @@ def test_cost_sensitivity_reports_negative_break_even_when_cloud_cost_is_higher(
     assert result["break_even_feasible_at_nonnegative_rate"] is False
     scenarios = result["scenarios"]
     assert scenarios[0]["candidate_cost_reduction"] < 0.0
+
+
+def test_incomplete_cost_suppresses_cost_inference() -> None:
+    rows = _rows()
+    rows[0]["incomplete_cost_events"] = 1
+
+    bootstrap = paired_cluster_bootstrap(rows, samples=20, seed=9)
+    sensitivity = cost_sensitivity(rows)
+
+    assert bootstrap["cost_estimate_complete"] is False
+    assert bootstrap["estimates"]["cost_delta_usd"]["estimate"] is None
+    assert sensitivity["cost_estimate_complete"] is False
+    assert sensitivity["scenarios"] == []
+    assert sensitivity["candidate_break_even_gpu_hour_usd"] is None

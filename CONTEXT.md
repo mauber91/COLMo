@@ -1,6 +1,6 @@
 # COLMo context
 
-> Last updated: 2026-08-08
+> Last updated: 2026-08-19
 > Purpose: one-read project state for engineers and coding agents
 
 ## Thesis
@@ -57,6 +57,8 @@ Core contracts:
 
 - `colmo.schemas.Task`: normalized question, documents, grading labels, evidence.
 - `colmo.harness.adapters.base.ModelClient`: async provider-neutral model seam.
+- `colmo.harness.model_execution.ModelExecution`: validated cloud-supervisor and
+  local-worker assembly from provider and pricing configuration.
 - `colmo.systems.static_colmo.StaticCOLMoSystem`: implemented Phase 2 policy.
 - `colmo.schemas.TraceEvent` / `RunRecord`: task-attributed execution records.
 - `colmo.phase2.Phase2Checkpoint`: resumable system/task cell with provenance.
@@ -75,11 +77,14 @@ bundle. A prompt edit requires a new version.
 - Deterministic, document-diverse 20-paper development selection with hashes.
 - Cloud-only, local-only, and static-COLMo paired execution paths.
 - Real Qwen-based and LFM2.5 OpenAI-compatible endpoint runs.
+- Configuration-driven deterministic or live-cloud model assembly; no live-cloud
+  result is claimed.
 - Exact citation/location gates and request-boundary hashes/byte counts.
 - Failure-inclusive aggregation with stable failure taxonomy.
 - Seeded 10,000-sample document-cluster intervals.
 - Local GPU-hour sensitivity, break-even analysis, and Pareto dominance.
-- Per-cell checkpoints and provenance-guarded resume.
+- Per-cell checkpoints and resume guarded by config, data, pricing, split,
+  lock, prompt, installed-package, and source identities.
 - Config/data/split/pricing/lock/prompt/source run manifests.
 - Ruff, strict mypy, pytest, deterministic E2E, and package-build CI gates.
 - Evidence-matched five-page technical report.

@@ -106,6 +106,9 @@ def evaluate_phase2(rows: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, An
         supported_claims = sum(int(item.get("supported_claims", 0)) for item in items)
         total_subtasks = sum(int(item.get("total_subtasks", 0)) for item in items)
         delegated_subtasks = sum(int(item.get("delegated_subtasks", 0)) for item in items)
+        incomplete_cost_events = sum(
+            int(item.get("incomplete_cost_events", 0)) for item in items
+        )
         cloud_tokens = sum(
             int(item["cloud_input_tokens"]) + int(item["cloud_output_tokens"]) for item in items
         )
@@ -125,33 +128,42 @@ def evaluate_phase2(rows: Iterable[Mapping[str, Any]]) -> dict[str, dict[str, An
             "evidence_validity": supported_claims / claims if claims else None,
             "delegation_share": delegated_subtasks / total_subtasks if total_subtasks else 0.0,
             "failures": sum(bool(item.get("error")) for item in items),
+            "incomplete_cost_events": incomplete_cost_events,
+            "cost_estimate_complete": incomplete_cost_events == 0,
             "mean_latency_ms": mean(float(item.get("latency_ms", 0.0)) for item in items),
         }
     cloud = summaries["cloud-only"]
     for system, summary in summaries.items():
         summary["quality_retention"] = quality_retention(summary["mean_f1"], cloud["mean_f1"])
-        summary["cost_reduction"] = cost_reduction(
-            summary["total_cost_usd"], cloud["total_cost_usd"]
+        summary["cost_reduction"] = (
+            cost_reduction(summary["total_cost_usd"], cloud["total_cost_usd"])
+            if summary["cost_estimate_complete"] and cloud["cost_estimate_complete"]
+            else None
         )
         summary["cloud_token_reduction"] = cloud_token_reduction(
             summary["cloud_tokens"], cloud["cloud_tokens"]
         )
-    frontier = set(
-        pareto_frontier(
-            [
-                {
-                    "system": system,
-                    "quality": summary["mean_f1"],
-                    "cost": summary["total_cost_usd"],
-                    "cloud_tokens": summary["cloud_tokens"],
-                    "latency": summary["mean_latency_ms"],
-                }
-                for system, summary in summaries.items()
-            ]
+    costs_complete = all(summary["cost_estimate_complete"] for summary in summaries.values())
+    frontier = (
+        set(
+            pareto_frontier(
+                [
+                    {
+                        "system": system,
+                        "quality": summary["mean_f1"],
+                        "cost": summary["total_cost_usd"],
+                        "cloud_tokens": summary["cloud_tokens"],
+                        "latency": summary["mean_latency_ms"],
+                    }
+                    for system, summary in summaries.items()
+                ]
+            )
         )
+        if costs_complete
+        else set()
     )
     for system, summary in summaries.items():
-        summary["pareto_efficient"] = system in frontier
+        summary["pareto_efficient"] = system in frontier if costs_complete else None
     return summaries
 
 
@@ -193,12 +205,22 @@ def render_phase2_report(
             value = values[name]
             return "N/A" if value is None else f"{float(value):.1%}"
 
+        cost_complete = bool(item.get("cost_estimate_complete", True))
+        total_cost_text = (
+            f"${float(item['total_cost_usd']):.6f}"
+            if cost_complete
+            else f"≥${float(item['total_cost_usd']):.6f}"
+        )
         cps = item["cost_per_success_usd"]
-        cps_text = "∞" if cps == float("inf") else f"${float(cps):.6f}"
+        cps_text = (
+            "N/A"
+            if not cost_complete
+            else ("∞" if cps == float("inf") else f"${float(cps):.6f}")
+        )
         lines.append(
             f"| {system} | {item['n']} | {item['failures']} | {float(item['mean_f1']):.3f} | "
             f"{float(item['mean_em']):.3f} | {rate('quality_retention')} | "
-            f"{rate('cloud_token_reduction')} | ${float(item['total_cost_usd']):.6f} | "
+            f"{rate('cloud_token_reduction')} | {total_cost_text} | "
             f"{rate('cost_reduction')} | {rate('delegation_share')} | "
             f"{rate('citation_validity')} | {rate('evidence_validity')} | {cps_text} |"
         )
@@ -209,16 +231,27 @@ def render_phase2_report(
         if token_change >= 0
         else f"increased cloud tokens by {-token_change:.1%}"
     )
-    cost_change = float(colmo["cost_reduction"])
-    cost_finding = (
-        f"reduced total configured cost by {cost_change:.1%}"
-        if cost_change >= 0
-        else f"increased total configured cost by {-cost_change:.1%}"
-    )
-    pareto_finding = (
-        "is on the measured quality/cost/cloud-token/latency Pareto frontier"
-        if bool(colmo.get("pareto_efficient"))
-        else "is dominated on measured quality, cost, cloud tokens, and latency by another system"
+    cost_change = colmo["cost_reduction"]
+    if cost_change is None:
+        cost_finding = "has no complete total-cost comparison"
+    else:
+        cost_change_value = float(cost_change)
+        cost_finding = (
+            f"reduced total configured cost by {cost_change_value:.1%}"
+            if cost_change_value >= 0
+            else f"increased total configured cost by {-cost_change_value:.1%}"
+        )
+    pareto_status = colmo.get("pareto_efficient")
+    if pareto_status is None:
+        pareto_finding = "has no defensible cost-based Pareto classification"
+    elif bool(pareto_status):
+        pareto_finding = "is on the measured quality/cost/cloud-token/latency Pareto frontier"
+    else:
+        pareto_finding = (
+            "is dominated on measured quality, cost, cloud tokens, and latency by another system"
+        )
+    incomplete_cost_events = sum(
+        int(summary.get("incomplete_cost_events", 0)) for summary in summaries.values()
     )
     lines.extend(
         [
@@ -226,9 +259,15 @@ def render_phase2_report(
             "## Interpretation guardrails",
             "",
             f"- Static COLMo delegated {float(colmo['delegation_share']):.1%} of recorded subtasks.",
-            f"- Against this deterministic control, static COLMo {token_finding} and {cost_finding}; this is an observed paired result, not a general savings claim.",
+            f"- Against the cloud-only control, static COLMo {token_finding} and {cost_finding}; this is an observed paired result, not a general savings claim.",
             f"- Static COLMo {pareto_finding}.",
             "- Validity rates are deterministic source-link checks; they are not semantic entailment judgments.",
+            (
+                f"- Cost completeness: {incomplete_cost_events} model event(s) lack provider "
+                "usage and therefore carry an incomplete cost estimate."
+                if incomplete_cost_events
+                else "- Cost completeness: all model-event cost estimates are complete."
+            ),
             f"- {advance_note}",
         ]
     )
@@ -275,6 +314,20 @@ def render_phase2_report(
         for key, count in sorted(failure_audit.items()):
             lines.append(f"- `{key}`: {count}")
     if sensitivity is not None:
+        if not bool(sensitivity.get("cost_estimate_complete", True)):
+            lines.extend(
+                [
+                    "",
+                    "## Local-compute price sensitivity",
+                    "",
+                    (
+                        "Not computed because at least one compared model event has an "
+                        "incomplete cost estimate."
+                    ),
+                ]
+            )
+            lines.append("")
+            return "\n".join(lines)
         lines.extend(
             [
                 "",

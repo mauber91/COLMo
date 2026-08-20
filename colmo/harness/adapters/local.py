@@ -1,7 +1,11 @@
 from __future__ import annotations
 
 import os
+import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
+
+import httpx
 
 from colmo.harness.adapters.base import LLMResponse, Message
 from colmo.harness.adapters.cloud import CloudAdapter
@@ -24,6 +28,9 @@ class LocalAdapter(CloudAdapter):
         timeout_seconds: float = 120.0,
         gpu_hour_cost: float = 0.0,
         extra_body: dict[str, Any] | None = None,
+        provider: str = "openai_compatible",
+        transport: httpx.BaseTransport | None = None,
+        clock: Callable[[], float] = time.perf_counter,
     ) -> None:
         super().__init__(
             model=model,
@@ -37,6 +44,9 @@ class LocalAdapter(CloudAdapter):
             max_tokens=max_tokens,
             timeout_seconds=timeout_seconds,
             extra_body=extra_body,
+            provider=provider,
+            transport=transport,
+            clock=clock,
         )
         # OpenAI-compatible local servers commonly require a syntactically valid
         # bearer token even when authentication is disabled.
@@ -48,6 +58,16 @@ class LocalAdapter(CloudAdapter):
     def estimate_cost(self, response: LLMResponse) -> float:
         """Estimate local cost from measured inference time under a GPU-hour scenario."""
         return response.latency_ms / 3_600_000 * self.gpu_hour_cost
+
+    def _success_cost_estimate_complete(self, *, usage_complete: bool) -> bool:
+        """Elapsed runtime is sufficient for the configured local cost scenario."""
+        del usage_complete
+        return True
+
+    def _failure_cost_estimate_complete(self, *, usage_complete: bool) -> bool:
+        """Elapsed runtime is sufficient for the configured local cost scenario."""
+        del usage_complete
+        return True
 
     def _mock_response(self, messages: list[Message]) -> LLMResponse:
         resp = super()._mock_response(messages)

@@ -46,9 +46,14 @@ class ModelPricing(PricingModel):
         if cached_input_tokens > input_tokens:
             raise ValueError("cached_input_tokens cannot exceed input_tokens")
         non_cached_input = input_tokens - cached_input_tokens
+        cached_rate = (
+            self.cached_input_per_million_tokens
+            if self.cached_input_per_million_tokens is not None
+            else self.input_per_million_tokens or 0.0
+        )
         return (
             non_cached_input * (self.input_per_million_tokens or 0.0)
-            + cached_input_tokens * (self.cached_input_per_million_tokens or self.input_per_million_tokens or 0.0)
+            + cached_input_tokens * cached_rate
             + output_tokens * (self.output_per_million_tokens or 0.0)
         ) / 1_000_000
 

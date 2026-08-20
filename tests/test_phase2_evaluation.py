@@ -18,6 +18,7 @@ def _rows():
                 "valid_citations": 1, "citation_count": 1,
                 "supported_claims": 2, "claim_count": 2,
                 "delegated_subtasks": delegated, "total_subtasks": 3,
+                "incomplete_cost_events": int(system == "cloud-only" and task_id == "a"),
             })
     return rows
 
@@ -29,9 +30,11 @@ def test_paired_phase2_summary_and_report_are_stable():
     assert colmo["cloud_token_reduction"] == pytest.approx(0.7)
     assert colmo["delegation_share"] == pytest.approx(1.0)
     assert colmo["citation_validity"] == pytest.approx(1.0)
+    assert summaries["cloud-only"]["incomplete_cost_events"] == 1
     report = render_phase2_report(summaries)
     assert "deterministic-cloud + real-local smoke data" in report
     assert "static-colmo" in report
+    assert "1 model event(s) lack provider usage" in report
 
 
 def test_rows_must_be_complete_and_paired():

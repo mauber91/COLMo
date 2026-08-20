@@ -96,7 +96,7 @@ def test_live_cache_is_namespaced_by_task(tmp_path):
     )
     call_count = 0
 
-    def fake_call(messages, temperature, response_format):
+    def fake_call(messages, config):
         nonlocal call_count
         call_count += 1
         return LLMResponse(content=f"call-{call_count}", model="model")

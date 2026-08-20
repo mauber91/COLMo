@@ -2,9 +2,12 @@
 
 from colmo.harness.adapters.base import (
     GenerationConfig,
+    InvocationFailureKind,
+    InvocationFailureMetadata,
     LLMResponse,
     Message,
     ModelClient,
+    ModelInvocationError,
     ModelResponse,
 )
 from colmo.harness.adapters.cloud import CloudAdapter
@@ -15,9 +18,12 @@ __all__ = [
     "CloudAdapter",
     "DeterministicMockAdapter",
     "GenerationConfig",
+    "InvocationFailureKind",
+    "InvocationFailureMetadata",
     "LLMResponse",
     "LocalAdapter",
     "Message",
     "ModelClient",
+    "ModelInvocationError",
     "ModelResponse",
 ]

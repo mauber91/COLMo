@@ -23,10 +23,20 @@ class StaticSupervisorMockAdapter(DeterministicMockAdapter):
         temperature: float = 0.0,
         response_format: dict[str, Any] | None = None,
         cache_namespace: str = "",
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        seed: int | None = None,
     ) -> LLMResponse:
         del cache_namespace
         joined = "\n".join(message.content for message in messages)
-        config = GenerationConfig(temperature=temperature, response_format=response_format)
+        config = GenerationConfig(
+            temperature=temperature,
+            max_tokens=max_tokens,
+            top_p=top_p,
+            seed=seed,
+            response_format=response_format,
+        )
+        request_bytes, request_sha256 = self._request_metadata(messages, config)
 
         if "Decompose the question" in joined:
             matched_key = "static-plan"
@@ -65,5 +75,10 @@ class StaticSupervisorMockAdapter(DeterministicMockAdapter):
             output_tokens=self._token_count(content),
             latency_ms=self.latency_ms,
             model=self.model,
+            requested_model=self.model,
+            served_model=self.model,
+            provider=self.provider,
+            request_bytes=request_bytes,
+            request_sha256=request_sha256,
             raw={"mock": True, "matched_key": matched_key},
         )

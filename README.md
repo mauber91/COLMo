@@ -81,6 +81,27 @@ make phase2-qasper
 make phase2-qasper-resume
 ```
 
+To exercise the live-cloud construction path, copy an experiment configuration
+and replace its `cloud` block. The referenced pricing entry must use token
+pricing and should record dated rates appropriate to the selected model:
+
+```yaml
+cloud:
+  provider: openai
+  model: replace-with-pinned-cloud-model
+  api_key_env: OPENAI_API_KEY
+  pricing_key: cloud_supervisor
+```
+
+This enables a live run; it does not turn that run into a frozen or publishable
+result. Preserve the paired-task, manifest, and pre-registration controls above.
+
+The first connector surface intentionally supports OpenAI cloud models and
+OpenAI-compatible cloud or local endpoints. A third-party transport can
+implement the public `ModelClient` contract and be passed to the orchestration
+systems directly; automatic provider registration and multi-worker scheduling
+are the next framework layer, not part of this tracer bullet.
+
 The author's endpoint requested `qwen36-ultimate` and reported `aeon` in
 completion responses. The exact public weight revision and quantization are not
 exposed, so model-level reproduction is not claimed. Replace the endpoint and
@@ -113,20 +134,25 @@ normalized Task(question, documents, grading labels)
        └─ source/config/data/pricing/lock/prompt manifest
 ```
 
-The current cloud planner and synthesizer are deterministic controls. The
-cloud-only control is an explicit gold-backed ceiling; reference answers never
-enter the delegated path. A failed timeout, provider call, JSON contract, or
-citation gate receives zero quality while retaining incurred cost and latency.
+In the committed diagnostic, the cloud planner and synthesizer are deterministic
+controls and the cloud-only control is an explicit gold-backed ceiling. The run
+command can now construct a configured live cloud adapter, but no live-cloud
+result is committed or claimed. Reference answers never enter a live delegated
+path. A failed timeout, provider call, JSON contract, or citation gate receives
+zero quality while retaining measured latency and any provider-reported or
+runtime-derived cost. Failed cloud calls without reported token usage are marked
+as incomplete cost estimates rather than silently treated as fully observed.
 
 The core interfaces are strict and provider-neutral:
 
 | Interface | Enforced invariant |
 |---|---|
 | `Task` | Stable document/task IDs; evidence refers to a supplied document; labels stay outside inference views |
-| `ModelClient` | Deterministic, cloud, and local adapters return the same token/latency contract |
+| `ModelClient` | Deterministic, cloud, and local adapters return one response contract; failed live attempts retain request, latency, and cost metadata |
+| `ModelExecution` | Role/provider configuration selects adapters; pricing, identity, and every generation setting remain consistent across the seam |
 | `StaticCOLMoSystem` | Cloud planning cannot read source text; synthesis can use only validated local locators |
 | `TraceEvent` / `RunRecord` | Calls, failures, costs, usage, validation, and request fingerprints stay task-attributed |
-| `Phase2Checkpoint` | A completed system/task cell is reused only when experiment, config, and data hashes match |
+| `Phase2Checkpoint` | A completed system/task cell is reused only when experiment, config, data, split, pricing, lock, prompt, and package/source identities match |
 | `RunManifest` | Commit/dirty source, config, data, split, pricing, lockfile, prompts, and served identities are fingerprinted |
 
 See [architecture](docs/architecture.md), [reproducibility](docs/reproducibility.md),
@@ -159,7 +185,7 @@ and the [DeepSWE local-model baseline](docs/deepswe.md).
 | `uv run colmo doctor` | None | Validate data, split, prompts, and pricing before a run |
 | `uv run colmo doctor --config … --online` | Local endpoint | Verify reachability and configured model alias |
 | `uv run colmo phase1-demo` | None | Reproduce deterministic paired harness evidence |
-| `uv run colmo phase2-run --help` | Local endpoint | Run or resume paired cloud-ceiling/local/static experiments |
+| `uv run colmo phase2-run --help` | Configured cloud and local endpoints | Run or resume paired cloud/local/static experiments |
 | `make qasper-pilot` | QASPER S3 | Download official source and rebuild the frozen pilot |
 | `make phase2-qasper` | Local endpoint | Run the 60-cell QASPER diagnostic |
 | `make phase2-lfm-smoke` | Local endpoint | Run the matched five-task lightweight-worker smoke |
@@ -197,6 +223,8 @@ deterministic reconstruction path are.
 colmo/
   schemas.py             strict task, citation, trace, and run contracts
   config.py              forbidden-extra YAML models and serving provenance
+  harness/model_execution.py
+                         configured cloud-supervisor/local-worker assembly
   phase2.py              paired runner, checkpoints, artifacts, failure taxonomy
   statistics.py          document-cluster bootstrap and cost sensitivity
   evaluation_phase2.py   pairing checks, aggregates, Pareto analysis, reports

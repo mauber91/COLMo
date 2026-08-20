@@ -1,14 +1,24 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from colmo.harness.adapters.base import GenerationConfig, LLMResponse, Message, ModelResponse
+from colmo.harness.adapters.base import (
+    GenerationConfig,
+    InvocationFailureKind,
+    InvocationFailureMetadata,
+    LLMResponse,
+    Message,
+    ModelInvocationError,
+    ModelResponse,
+)
 
 if TYPE_CHECKING:
     from colmo.harness.cache import ResponseCache
@@ -30,7 +40,12 @@ class CloudAdapter:
         max_tokens: int | None = None,
         timeout_seconds: float = 120.0,
         extra_body: dict[str, Any] | None = None,
+        provider: str = "openai_compatible",
+        transport: httpx.BaseTransport | None = None,
+        clock: Callable[[], float] = time.perf_counter,
     ):
+        if max_tokens is not None and max_tokens <= 0:
+            raise ValueError("max_tokens must be greater than zero")
         self.model = model
         self.api_key = os.environ.get(api_key_env, "")
         self.base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
@@ -42,6 +57,9 @@ class CloudAdapter:
         self.max_tokens = max_tokens
         self.timeout_seconds = timeout_seconds
         self.extra_body = dict(extra_body or {})
+        self.provider = provider
+        self.transport = transport
+        self.clock = clock
         self.role = "cloud"
 
     def complete(
@@ -50,23 +68,46 @@ class CloudAdapter:
         temperature: float = 0.0,
         response_format: dict[str, Any] | None = None,
         cache_namespace: str = "",
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        seed: int | None = None,
+    ) -> LLMResponse:
+        config = GenerationConfig(
+            temperature=temperature,
+            max_tokens=max_tokens if max_tokens is not None else self.max_tokens,
+            top_p=top_p,
+            seed=seed,
+            response_format=response_format,
+        )
+        return self._complete(messages, config, cache_namespace=cache_namespace)
+
+    def _complete(
+        self,
+        messages: list[Message],
+        config: GenerationConfig,
+        *,
+        cache_namespace: str,
     ) -> LLMResponse:
         # A dry run must be self-contained: cached production responses would
         # make a supposedly deterministic test depend on prior experiments.
         # It also must not populate the live cache with mock responses.
         if self.dry_run:
-            return self._mock_response(messages)
+            response = self._mock_response(messages)
+            serialized = self.serialize_payload(self._build_payload(messages, config))
+            response.request_bytes = len(serialized)
+            response.request_sha256 = hashlib.sha256(serialized).hexdigest()
+            return response
 
-        prompt_key = f"{cache_namespace}\0{self._cache_key(messages, temperature, response_format)}"
+        prompt_key = f"{cache_namespace}\0{self._cache_key_from_config(messages, config)}"
         if self.cache:
-            cached = self.cache.get(self.model, prompt_key, temperature)
+            cached = self.cache.get(self.model, prompt_key, config.temperature)
             if cached:
                 return cached
 
-        resp = self._call_api(messages, temperature, response_format)
+        resp = self._call_api(messages, config)
 
         if self.cache:
-            self.cache.put(self.model, prompt_key, temperature, resp)
+            self.cache.put(self.model, prompt_key, config.temperature, resp)
         return resp
 
     async def generate(
@@ -74,12 +115,19 @@ class CloudAdapter:
         messages: list[Message],
         config: GenerationConfig,
     ) -> ModelResponse:
-        """Provider-neutral async interface while the legacy harness remains synchronous."""
+        """Generate with per-call settings taking precedence over adapter defaults."""
+        effective = config.model_copy(
+            update={
+                "max_tokens": (
+                    config.max_tokens if config.max_tokens is not None else self.max_tokens
+                )
+            }
+        )
         return await asyncio.to_thread(
-            self.complete,
+            self._complete,
             messages,
-            config.temperature,
-            config.response_format,
+            effective,
+            cache_namespace="",
         )
 
     def estimate_cost(self, response: LLMResponse) -> float:
@@ -98,59 +146,185 @@ class CloudAdapter:
     def _call_api(
         self,
         messages: list[Message],
-        temperature: float,
-        response_format: dict[str, Any] | None,
+        config: GenerationConfig,
     ) -> LLMResponse:
         headers = {
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
-        payload = self.build_payload(messages, temperature, response_format)
+        payload = self._build_payload(messages, config)
         serialized_payload = self.serialize_payload(payload)
+        request_sha256 = hashlib.sha256(serialized_payload).hexdigest()
 
-        start = time.perf_counter()
-        with httpx.Client(timeout=self.timeout_seconds) as client:
-            r = client.post(
-                f"{self.base_url}/chat/completions", headers=headers, content=serialized_payload
+        start = self.clock()
+        input_tokens = 0
+        output_tokens = 0
+        cached_input_tokens = 0
+        usage_complete = False
+        served_model: str | None = None
+        latency_ms: float | None = None
+        try:
+            with httpx.Client(
+                timeout=self.timeout_seconds,
+                transport=self.transport,
+            ) as client:
+                r = client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=headers,
+                    content=serialized_payload,
+                )
+                r.raise_for_status()
+                data = r.json()
+            latency_ms = (self.clock() - start) * 1000
+
+            reported_model = data.get("model")
+            usage = data.get("usage", {}) if isinstance(data.get("usage"), dict) else {}
+            prompt_details = usage.get("prompt_tokens_details") or {}
+            input_tokens = self._usage_count(usage.get("prompt_tokens", 0), "prompt_tokens")
+            output_tokens = self._usage_count(
+                usage.get("completion_tokens", 0), "completion_tokens"
             )
-            r.raise_for_status()
-            data = r.json()
-        latency_ms = (time.perf_counter() - start) * 1000
+            cached_input_tokens = self._usage_count(
+                prompt_details.get("cached_tokens", 0), "cached_tokens"
+            )
+            if cached_input_tokens > input_tokens:
+                raise ValueError("cached_tokens cannot exceed prompt_tokens")
+            usage_complete = "prompt_tokens" in usage and "completion_tokens" in usage
+            if reported_model is not None and (
+                not isinstance(reported_model, str) or not reported_model.strip()
+            ):
+                raise ValueError("provider model identity must be a non-empty string")
+            served_model = reported_model
+            message = data["choices"][0]["message"]
+            content = message.get("content")
+            if not content and message.get("reasoning"):
+                # Reasoning models (e.g. Qwen on vLLM) may exhaust budget in the thinking trace.
+                content = message["reasoning"]
+            return LLMResponse(
+                content=(content or "").strip(),
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cached_input_tokens=cached_input_tokens,
+                latency_ms=latency_ms,
+                model=served_model or self.model,
+                requested_model=self.model,
+                served_model=served_model,
+                provider=self.provider,
+                request_bytes=len(serialized_payload),
+                request_sha256=request_sha256,
+                cost_estimate_complete=self._success_cost_estimate_complete(
+                    usage_complete=usage_complete
+                ),
+                raw=data,
+            )
+        except Exception as exc:
+            if latency_ms is None:
+                latency_ms = (self.clock() - start) * 1000
+            accounting_response = LLMResponse(
+                content="",
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cached_input_tokens=cached_input_tokens,
+                latency_ms=latency_ms,
+            )
+            metadata = InvocationFailureMetadata(
+                kind=self._failure_kind(exc),
+                message=f"{type(exc).__name__}: {exc}",
+                requested_model=self.model,
+                served_model=served_model,
+                provider=self.provider,
+                latency_ms=latency_ms,
+                estimated_cost_usd=self.estimate_cost(accounting_response),
+                cost_estimate_complete=self._failure_cost_estimate_complete(
+                    usage_complete=usage_complete
+                ),
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cached_input_tokens=cached_input_tokens,
+                request_bytes=len(serialized_payload),
+                request_sha256=request_sha256,
+            )
+            raise ModelInvocationError(metadata) from exc
 
-        message = data["choices"][0]["message"]
-        content = message.get("content")
-        if not content and message.get("reasoning"):
-            # Reasoning models (e.g. Qwen on vLLM) may exhaust budget in the thinking trace.
-            content = message["reasoning"]
-        usage = data.get("usage", {})
-        prompt_details = usage.get("prompt_tokens_details") or {}
-        return LLMResponse(
-            content=(content or "").strip(),
-            input_tokens=usage.get("prompt_tokens", 0),
-            output_tokens=usage.get("completion_tokens", 0),
-            cached_input_tokens=prompt_details.get("cached_tokens", 0),
-            latency_ms=latency_ms,
-            model=data.get("model") or self.model,
-            raw=data,
-        )
+    def _success_cost_estimate_complete(self, *, usage_complete: bool) -> bool:
+        """Token cost is complete only when both provider usage counts are present."""
+        return usage_complete
+
+    def _failure_cost_estimate_complete(self, *, usage_complete: bool) -> bool:
+        """Token-priced failures are complete only when the provider reports usage."""
+        return usage_complete
+
+    @staticmethod
+    def _usage_count(value: Any, name: str) -> int:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"provider {name} must be a non-negative integer")
+        return value
+
+    @staticmethod
+    def _failure_kind(exc: Exception) -> InvocationFailureKind:
+        if isinstance(exc, httpx.TimeoutException):
+            return InvocationFailureKind.TIMEOUT
+        if isinstance(exc, httpx.NetworkError):
+            return InvocationFailureKind.CONNECTION
+        if isinstance(exc, httpx.HTTPStatusError):
+            return InvocationFailureKind.HTTP_STATUS
+        if isinstance(
+            exc,
+            (json.JSONDecodeError, AttributeError, KeyError, IndexError, TypeError, ValueError),
+        ):
+            return InvocationFailureKind.INVALID_RESPONSE
+        return InvocationFailureKind.OTHER
 
     def build_payload(
         self,
         messages: list[Message],
         temperature: float = 0.0,
         response_format: dict[str, Any] | None = None,
+        *,
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        seed: int | None = None,
     ) -> dict[str, Any]:
         """Build the exact JSON body sent to the OpenAI-compatible endpoint."""
+        return self._build_payload(
+            messages,
+            GenerationConfig(
+                temperature=temperature,
+                max_tokens=max_tokens if max_tokens is not None else self.max_tokens,
+                top_p=top_p,
+                seed=seed,
+                response_format=response_format,
+            ),
+        )
+
+    def _build_payload(
+        self,
+        messages: list[Message],
+        config: GenerationConfig,
+    ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "temperature": temperature,
+            "temperature": config.temperature,
         }
-        if response_format:
-            payload["response_format"] = response_format
-        if self.max_tokens is not None:
-            payload["max_tokens"] = self.max_tokens
-        reserved = set(payload).intersection(self.extra_body)
+        if config.response_format:
+            payload["response_format"] = config.response_format
+        if config.max_tokens is not None:
+            payload["max_tokens"] = config.max_tokens
+        if config.top_p is not None:
+            payload["top_p"] = config.top_p
+        if config.seed is not None:
+            payload["seed"] = config.seed
+        reserved_fields = {
+            "model",
+            "messages",
+            "temperature",
+            "response_format",
+            "max_tokens",
+            "top_p",
+            "seed",
+        }
+        reserved = reserved_fields.intersection(self.extra_body)
         if reserved:
             raise ValueError(f"extra_body cannot override reserved fields: {sorted(reserved)}")
         payload.update(self.extra_body)
@@ -185,6 +359,9 @@ class CloudAdapter:
             output_tokens=len(text.split()),
             latency_ms=1.0,
             model=self.model,
+            requested_model=self.model,
+            served_model=self.model,
+            provider=self.provider,
         )
 
     def _cache_key(
@@ -192,11 +369,34 @@ class CloudAdapter:
         messages: list[Message],
         temperature: float,
         response_format: dict[str, Any] | None,
+        max_tokens: int | None = None,
+        top_p: float | None = None,
+        seed: int | None = None,
+    ) -> str:
+        return self._cache_key_from_config(
+            messages,
+            GenerationConfig(
+                temperature=temperature,
+                max_tokens=max_tokens if max_tokens is not None else self.max_tokens,
+                top_p=top_p,
+                seed=seed,
+                response_format=response_format,
+            ),
+        )
+
+    def _cache_key_from_config(
+        self,
+        messages: list[Message],
+        config: GenerationConfig,
     ) -> str:
         payload = {
+            "provider": self.provider,
+            "base_url": self.base_url,
             "messages": [(m.role, m.content) for m in messages],
-            "response_format": response_format,
-            "max_tokens": self.max_tokens,
+            "response_format": config.response_format,
+            "max_tokens": config.max_tokens,
+            "top_p": config.top_p,
+            "seed": config.seed,
             "extra_body": self.extra_body,
         }
         return json.dumps(payload, sort_keys=True)

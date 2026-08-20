@@ -1,6 +1,10 @@
 import asyncio
+import hashlib
 import json
 
+import httpx
+
+from colmo.harness.adapters.local import LocalAdapter
 from colmo.harness.adapters.mock import DeterministicMockAdapter
 from colmo.harness.adapters.static_supervisor import StaticSupervisorMockAdapter
 from colmo.schemas import Document, Task
@@ -107,3 +111,36 @@ def test_static_colmo_rejects_uncited_local_answer():
     )
     result = asyncio.run(StaticCOLMoSystem(cloud, local).run(_task()))
     assert result.error == "no valid source-cited local evidence"
+
+
+def test_static_colmo_retains_failed_local_attempt_as_model_event() -> None:
+    transmitted = b""
+
+    def timeout(request: httpx.Request) -> httpx.Response:
+        nonlocal transmitted
+        transmitted = request.content
+        raise httpx.ReadTimeout("worker timed out", request=request)
+
+    times = iter((20.0, 21.5))
+    cloud = StaticSupervisorMockAdapter("cloud")
+    local = LocalAdapter(
+        "local",
+        "http://local.test/v1",
+        gpu_hour_cost=3600.0,
+        transport=httpx.MockTransport(timeout),
+        clock=lambda: next(times),
+    )
+
+    result = asyncio.run(StaticCOLMoSystem(cloud, local).run(_task()))
+
+    assert result.error and "worker timed out" in result.error
+    local_events = [event for event in result.trace if event.tier.value == "local"]
+    assert len(local_events) == 1
+    event = local_events[0]
+    assert event.latency_ms == 1500.0
+    assert event.estimated_cost_usd == 1.5
+    assert event.payload["cost_estimate_complete"] is True
+    assert event.payload["failure_kind"] == "timeout"
+    assert event.payload["request_bytes"] == len(transmitted)
+    assert event.payload["request_sha256"] == hashlib.sha256(transmitted).hexdigest()
+    assert event.payload["full_source_document_ids_sent"] == ["paper"]

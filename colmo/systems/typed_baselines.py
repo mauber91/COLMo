@@ -7,7 +7,13 @@ import uuid
 
 from pydantic import Field, ValidationError
 
-from colmo.harness.adapters.base import GenerationConfig, Message, ModelClient, ModelResponse
+from colmo.harness.adapters.base import (
+    GenerationConfig,
+    Message,
+    ModelClient,
+    ModelInvocationError,
+    ModelResponse,
+)
 from colmo.schemas import Citation, ExecutionTier, OperationType, SchemaModel, Task, TraceEvent
 
 
@@ -57,13 +63,37 @@ class TypedBaselineSystem:
                 GenerationConfig(
                     temperature=self.generation_config.temperature,
                     max_tokens=self.generation_config.max_tokens,
+                    top_p=self.generation_config.top_p,
+                    seed=self.generation_config.seed,
                     response_format={"type": "json_object"},
                 ),
             )
-        except Exception as exc:  # noqa: BLE001 - provider failures belong in the task artifact.
+        except ModelInvocationError as exc:
+            response = exc.metadata.as_response()
+            event = self._event(
+                task,
+                response,
+                estimated_cost_usd=exc.metadata.estimated_cost_usd,
+                payload={
+                    **self._request_payload(task, response),
+                    "failure_kind": exc.metadata.kind.value,
+                    "error": exc.metadata.message,
+                    "cost_estimate_complete": exc.metadata.cost_estimate_complete,
+                },
+            )
+            return TypedBaselineResult(
+                task_id=task.task_id,
+                trace=[event],
+                error=f"{type(exc).__name__}: {exc}",
+            )
+        except Exception as exc:  # noqa: BLE001 - deterministic test failures remain artifacts.
             return TypedBaselineResult(task_id=task.task_id, error=f"{type(exc).__name__}: {exc}")
 
-        event = self._event(task, response)
+        event = self._event(
+            task,
+            response,
+            payload=self._request_payload(task, response),
+        )
         try:
             decoded = json.loads(response.content)
             if not isinstance(decoded, dict):
@@ -98,22 +128,51 @@ class TypedBaselineSystem:
             raw_response=response.content,
         )
 
-    def _event(self, task: Task, response: ModelResponse) -> TraceEvent:
-        estimator = getattr(self.client, "estimate_cost", None)
-        cost = float(estimator(response)) if callable(estimator) else 0.0
+    def _event(
+        self,
+        task: Task,
+        response: ModelResponse,
+        *,
+        estimated_cost_usd: float | None = None,
+        payload: dict[str, object] | None = None,
+    ) -> TraceEvent:
+        event_payload: dict[str, object] = {
+            "requested_model": response.requested_model or self.client.model,
+            "served_model": response.served_model,
+            "cost_estimate_complete": response.cost_estimate_complete,
+        }
+        event_payload.update(payload or {})
         return TraceEvent(
             event_id=str(uuid.uuid4()),
             event_type=OperationType.FINAL_SYNTHESIS,
             tier=self.tier,
             task_id=task.task_id,
-            model=response.model or getattr(self.client, "model", None),
-            provider="openai-compatible" if self.tier is ExecutionTier.LOCAL else "deterministic",
+            model=response.model or self.client.model,
+            provider=response.provider or self.client.provider,
             input_tokens=response.input_tokens,
             output_tokens=response.output_tokens,
             cached_input_tokens=response.cached_input_tokens,
-            estimated_cost_usd=cost,
+            estimated_cost_usd=(
+                self.client.estimate_cost(response)
+                if estimated_cost_usd is None
+                else estimated_cost_usd
+            ),
             latency_ms=response.latency_ms,
+            payload=event_payload,
         )
+
+    @staticmethod
+    def _request_payload(task: Task, response: ModelResponse) -> dict[str, object]:
+        return {
+            "request_bytes": response.request_bytes,
+            "request_sha256": response.request_sha256,
+            "full_source_document_ids_sent": [
+                document.document_id for document in task.documents
+            ],
+            "full_source_bytes_sent": sum(
+                len(document.text.encode("utf-8")) for document in task.documents
+            ),
+        }
 
 
 def cloud_only_typed(client: ModelClient, generation_config: GenerationConfig | None = None) -> TypedBaselineSystem:

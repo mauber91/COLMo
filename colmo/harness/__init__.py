@@ -1,1 +1,1 @@
-"""LLM client adapters, accounting, caching, and prompt loading."""
+"""Model execution, accounting, caching, and prompt loading."""

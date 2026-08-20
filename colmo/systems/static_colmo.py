@@ -8,7 +8,6 @@ is introduced in a later phase.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import time
@@ -19,7 +18,13 @@ from pydantic import Field, ValidationError
 
 from colmo.config import ChunkingConfig, ChunkingStrategy
 from colmo.data.chunking import chunk_documents
-from colmo.harness.adapters.base import GenerationConfig, Message, ModelClient, ModelResponse
+from colmo.harness.adapters.base import (
+    GenerationConfig,
+    Message,
+    ModelClient,
+    ModelInvocationError,
+    ModelResponse,
+)
 from colmo.harness.prompts import PromptLoader
 from colmo.routing.static import StaticRoute, static_route
 from colmo.schemas import (
@@ -148,13 +153,21 @@ class StaticCOLMoSystem:
             result.finding.answer and result.valid_citations and not result.error
             for result in local_results
         ):
+            extraction_error = next(
+                (result.error for result in local_results if result.error),
+                None,
+            )
             return StaticCOLMoResult(
                 task_id=task.task_id,
                 plan=plan,
                 routes=[self._route_model(route) for route in routes],
                 local_results=local_results,
                 trace=trace,
-                error="no valid source-cited local evidence",
+                error=(
+                    f"local extraction failed: {extraction_error}"
+                    if extraction_error
+                    else "no valid source-cited local evidence"
+                ),
             )
 
         try:
@@ -228,7 +241,29 @@ class StaticCOLMoSystem:
             question=task.question,
             documents_json=json.dumps(documents, ensure_ascii=False),
         )
-        response = await self.cloud.generate([Message("user", prompt)], self._json_config())
+        try:
+            response = await self.cloud.generate(
+                [Message("user", prompt)], self._json_config()
+            )
+        except ModelInvocationError as exc:
+            failure_response = exc.metadata.as_response()
+            trace.append(
+                self._model_event(
+                    task,
+                    OperationType.PLANNING,
+                    ExecutionTier.CLOUD,
+                    failure_response,
+                    structured_output_valid=False,
+                    estimated_cost_usd=exc.metadata.estimated_cost_usd,
+                    payload={
+                        **self._request_boundary_payload(task, prompt, failure_response),
+                        "failure_kind": exc.metadata.kind.value,
+                        "error": exc.metadata.message,
+                        "cost_estimate_complete": exc.metadata.cost_estimate_complete,
+                    },
+                )
+            )
+            raise
         trace.append(
             self._model_event(
                 task,
@@ -236,7 +271,7 @@ class StaticCOLMoSystem:
                 ExecutionTier.CLOUD,
                 response,
                 structured_output_valid=None,
-                payload=self._request_boundary_payload(task, prompt),
+                payload=self._request_boundary_payload(task, prompt, response),
             )
         )
         try:
@@ -286,7 +321,31 @@ class StaticCOLMoSystem:
         )
         try:
             response = await self.local.generate([Message("user", prompt)], self._json_config())
-        except Exception as exc:  # noqa: BLE001 - adapters may raise provider-specific errors
+        except ModelInvocationError as exc:
+            failure_response = exc.metadata.as_response()
+            trace.append(
+                self._model_event(
+                    task,
+                    OperationType.EXTRACTION,
+                    ExecutionTier.LOCAL,
+                    failure_response,
+                    subtask_id=route.subtask_id,
+                    structured_output_valid=False,
+                    estimated_cost_usd=exc.metadata.estimated_cost_usd,
+                    payload={
+                        **self._request_boundary_payload(task, prompt, failure_response),
+                        "failure_kind": exc.metadata.kind.value,
+                        "error": exc.metadata.message,
+                        "cost_estimate_complete": exc.metadata.cost_estimate_complete,
+                    },
+                )
+            )
+            return LocalEvidenceResult(
+                subtask_id=route.subtask_id,
+                finding=EvidenceFinding(),
+                error=exc.metadata.message,
+            )
+        except Exception as exc:  # noqa: BLE001 - deterministic failures remain artifacts
             trace.append(
                 self._system_event(
                     task,
@@ -305,7 +364,7 @@ class StaticCOLMoSystem:
             response,
             subtask_id=route.subtask_id,
             structured_output_valid=None,
-            payload=self._request_boundary_payload(task, prompt),
+            payload=self._request_boundary_payload(task, prompt, response),
         )
         trace.append(event)
         try:
@@ -364,14 +423,36 @@ class StaticCOLMoSystem:
             question=task.question,
             findings_json=json.dumps(findings, ensure_ascii=False),
         )
-        response = await self.cloud.generate([Message("user", prompt)], self._json_config())
+        try:
+            response = await self.cloud.generate(
+                [Message("user", prompt)], self._json_config()
+            )
+        except ModelInvocationError as exc:
+            failure_response = exc.metadata.as_response()
+            trace.append(
+                self._model_event(
+                    task,
+                    OperationType.FINAL_SYNTHESIS,
+                    ExecutionTier.CLOUD,
+                    failure_response,
+                    structured_output_valid=False,
+                    estimated_cost_usd=exc.metadata.estimated_cost_usd,
+                    payload={
+                        **self._request_boundary_payload(task, prompt, failure_response),
+                        "failure_kind": exc.metadata.kind.value,
+                        "error": exc.metadata.message,
+                        "cost_estimate_complete": exc.metadata.cost_estimate_complete,
+                    },
+                )
+            )
+            raise
         event = self._model_event(
             task,
             OperationType.FINAL_SYNTHESIS,
             ExecutionTier.CLOUD,
             response,
             structured_output_valid=None,
-            payload=self._request_boundary_payload(task, prompt),
+            payload=self._request_boundary_payload(task, prompt, response),
         )
         trace.append(event)
         try:
@@ -454,6 +535,8 @@ class StaticCOLMoSystem:
         return GenerationConfig(
             temperature=self.generation_config.temperature,
             max_tokens=self.generation_config.max_tokens,
+            top_p=self.generation_config.top_p,
+            seed=self.generation_config.seed,
             response_format={"type": "json_object"},
         )
 
@@ -474,36 +557,50 @@ class StaticCOLMoSystem:
         *,
         subtask_id: str | None = None,
         structured_output_valid: bool | None = None,
+        estimated_cost_usd: float | None = None,
         payload: dict[str, Any] | None = None,
     ) -> TraceEvent:
+        client = self.cloud if tier is ExecutionTier.CLOUD else self.local
+        event_payload: dict[str, Any] = {
+            "requested_model": response.requested_model or client.model,
+            "served_model": response.served_model,
+            "cost_estimate_complete": response.cost_estimate_complete,
+        }
+        event_payload.update(payload or {})
         return TraceEvent(
             event_id=str(uuid.uuid4()),
             event_type=operation,
             tier=tier,
             task_id=task.task_id,
             subtask_id=subtask_id,
-            model=response.model
-            or getattr(self.cloud if tier is ExecutionTier.CLOUD else self.local, "model", None),
+            model=response.model or client.model,
+            provider=response.provider or client.provider,
             input_tokens=response.input_tokens,
             output_tokens=response.output_tokens,
             cached_input_tokens=response.cached_input_tokens,
             latency_ms=response.latency_ms,
-            estimated_cost_usd=self._estimate_cost(
-                self.cloud if tier is ExecutionTier.CLOUD else self.local, response
+            estimated_cost_usd=(
+                client.estimate_cost(response)
+                if estimated_cost_usd is None
+                else estimated_cost_usd
             ),
             structured_output_valid=structured_output_valid,
-            payload=payload or {},
+            payload=event_payload,
         )
 
     @staticmethod
-    def _request_boundary_payload(task: Task, prompt: str) -> dict[str, Any]:
+    def _request_boundary_payload(
+        task: Task,
+        prompt: str,
+        response: ModelResponse,
+    ) -> dict[str, Any]:
         """Record an auditable fingerprint without persisting sensitive prompt text."""
         source_documents = [
             document for document in task.documents if document.text and document.text in prompt
         ]
         return {
-            "request_bytes": len(prompt.encode("utf-8")),
-            "request_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+            "request_bytes": response.request_bytes,
+            "request_sha256": response.request_sha256,
             "full_source_document_ids_sent": [
                 document.document_id for document in source_documents
             ],
@@ -511,11 +608,6 @@ class StaticCOLMoSystem:
                 len(document.text.encode("utf-8")) for document in source_documents
             ),
         }
-
-    @staticmethod
-    def _estimate_cost(client: ModelClient, response: ModelResponse) -> float:
-        estimator = getattr(client, "estimate_cost", None)
-        return float(estimator(response)) if callable(estimator) else 0.0
 
     @staticmethod
     def _system_event(

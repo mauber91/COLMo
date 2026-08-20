@@ -48,14 +48,18 @@ systems, secret-free validated config, and configured/served model identities.
 Each call record retains parent task/subtask, stage, tier, model, tokens, cost,
 latency, structured-output validity, request hash, and source-boundary byte
 counts. Each system/task checkpoint contains the row, typed run record, and raw
-typed result plus config/data provenance.
+typed result plus config/data provenance and a digest covering pricing, prompts,
+split membership, the dependency lock, installed package contents, and source
+state.
 
 ## Failure policy
 
 Primary analysis is failure-inclusive. Timeout, provider, OOM, parsing,
 planning, synthesis, and citation-gate failures receive zero task quality and
-retain observed cost/latency. A completed-case view may be secondary only. All
-systems must contain identical task IDs; duplicates or unmatched pairs are an
+retain observed cost/latency. When a failed cloud request has no reported token
+usage, the zero-valued estimate is explicitly marked incomplete. A
+completed-case view may be secondary only. All systems must contain identical
+task IDs; duplicates or unmatched pairs are an
 error.
 
 ## Metrics and uncertainty
