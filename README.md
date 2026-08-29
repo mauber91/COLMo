@@ -8,6 +8,22 @@ COLMo is an experimental harness for one economic question:
 Privacy is not the objective. The primary outcomes are task quality, configured
 total cost, cloud communication, latency, and operational failures.
 
+## Research plan
+
+| Document | Purpose |
+|---|---|
+| [docs/RESEARCH_PLAN.md](docs/RESEARCH_PLAN.md) | Full 17-section scientific development plan |
+| [docs/RELATED_WORK.md](docs/RELATED_WORK.md) | Literature map and one-sentence deltas vs MinionS, PAPILLON, routing |
+| [docs/PRE_REGISTRATION.md](docs/PRE_REGISTRATION.md) | Frozen hypotheses H1–H5 and analysis plan |
+| [docs/PRE_REGISTRATION_AMENDMENTS.md](docs/PRE_REGISTRATION_AMENDMENTS.md) | Dated corrections and exploratory additions |
+
+Week-2 pilot (seven legacy systems, Domain B, N=20):
+
+```bash
+uv run colmo v0-pilot --config configs/experiments/v0-domain-b-pilot.yaml
+uv run colmo v0-pilot --config configs/experiments/v0-domain-b-pilot.yaml --dry-run
+```
+
 ## Current answer
 
 **The implemented static policy is not yet useful.** On a frozen 20-paper

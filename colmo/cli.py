@@ -10,6 +10,7 @@ import typer
 from colmo.doctor import run_diagnostics
 from colmo.phase1 import run_phase1_demo
 from colmo.phase2 import run_phase2_smoke
+from colmo.v0_pilot import render_v0_pilot_report, run_v0_pilot
 
 app = typer.Typer(no_args_is_help=True, help="COLMo experimental harness")
 
@@ -68,6 +69,42 @@ def phase2_run(
     )
     typer.echo(
         f"Wrote {len(artifact['per_task'])} paired rows to {output_dir} and {report}"
+    )
+
+
+@app.command("v0-pilot")
+def v0_pilot(
+    config: Annotated[Path, typer.Option(exists=True, readable=True)] = Path(
+        "configs/experiments/v0-domain-b-pilot.yaml"
+    ),
+    output_dir: Annotated[Path, typer.Option()] = Path("experiments/v0-domain-b-pilot"),
+    report: Annotated[Path, typer.Option()] = Path("reports/v0_domain_b_pilot.md"),
+    dry_run: Annotated[
+        bool,
+        typer.Option(help="Use adapter dry-run mocks instead of live model calls."),
+    ] = False,
+    limit: Annotated[
+        int | None,
+        typer.Option(help="Optional cap on examples (default: configured pilot_size)."),
+    ] = None,
+    systems: Annotated[
+        list[str] | None,
+        typer.Option(help="Subset of legacy systems to run."),
+    ] = None,
+) -> None:
+    """Run the Week-2 Domain B pilot across legacy orchestration systems."""
+    artifact = run_v0_pilot(
+        config_path=config,
+        output_dir=output_dir,
+        systems=systems,
+        dry_run=dry_run,
+        limit=limit,
+    )
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(render_v0_pilot_report(artifact), encoding="utf-8")
+    typer.echo(
+        f"Wrote pilot summary for {artifact['pilot_size']} examples to "
+        f"{output_dir / 'results.json'} and {report}"
     )
 
 

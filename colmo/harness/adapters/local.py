@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 
 class LocalAdapter(CloudAdapter):
-    """Local model on DGX Spark via OpenAI-compatible endpoint (vLLM/Ollama)."""
+    """Local model via OpenAI-compatible endpoint (vLLM, Ollama, MLX server)."""
 
     def __init__(
         self,

@@ -1,4 +1,4 @@
-.PHONY: sync check test lint type build phase1 qasper-pilot phase2-smoke phase2-lfm-smoke phase2-qasper phase2-qasper-resume deepswe-prepare deepswe-lfm-smoke deepswe-lfm-named-tool-smoke deepswe-lfm-cloud-plan-paired deepswe-lfm-cloud-staged
+.PHONY: sync check test lint type build phase1 v0-pilot v0-pilot-dry-run qasper-pilot phase2-smoke phase2-lfm-smoke phase2-qasper phase2-qasper-resume deepswe-prepare deepswe-lfm-smoke deepswe-lfm-named-tool-smoke deepswe-lfm-cloud-plan-paired deepswe-lfm-cloud-staged
 
 sync:
 	uv sync --frozen --extra dev --python 3.12
@@ -19,6 +19,19 @@ build:
 
 phase1:
 	uv run colmo phase1-demo
+
+v0-pilot:
+	uv run colmo v0-pilot \
+		--config configs/experiments/v0-domain-b-pilot.yaml \
+		--output-dir experiments/v0-domain-b-pilot \
+		--report reports/v0_domain_b_pilot.md
+
+v0-pilot-dry-run:
+	uv run colmo v0-pilot \
+		--config configs/experiments/v0-domain-b-pilot.yaml \
+		--output-dir experiments/v0-domain-b-pilot-dry-run \
+		--report reports/v0_domain_b_pilot_dry_run.md \
+		--dry-run
 
 phase2-smoke:
 	uv run colmo phase2-run

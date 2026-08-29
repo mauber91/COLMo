@@ -1,7 +1,9 @@
 # Pre-Registration — COLMo Empirical Study
 
 **Frozen:** 2026-07-02  
-**Status:** Pre-pilot (update with commit hash after prompt freeze)
+**Status:** Pre-pilot (update commit hash after prompt freeze)  
+**Literature review:** [`RELATED_WORK.md`](RELATED_WORK.md) (MinionS, PAPILLON, edge-SLM/cloud-LLM surveys)  
+**Full plan:** [`RESEARCH_PLAN.md`](RESEARCH_PLAN.md)
 
 ## Primary hypotheses
 
