@@ -1,0 +1,7 @@
+Return JSON only. Synthesize a clear, direct, comprehensive answer to the question using ONLY the verified findings below.
+Preserve exact facts, figures, and nuance from the findings. Cite only the supplied validated locators verbatim; do not invent citations.
+
+Schema: {{"answer":"...","citations":[{{"document_id":"...","chunk_id":"..."}}]}}
+
+Question: {question}
+Verified findings: {findings_json}

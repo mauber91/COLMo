@@ -1,0 +1,20 @@
+services:
+  colmo:
+    build: .
+    ports:
+      - "8420:8420"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - LOCAL_API_KEY=${LOCAL_API_KEY:-}
+      - COLMO_CONFIG=/data/config.yaml
+    extra_hosts:
+      # Reach host Ollama / LM Studio / vLLM via http://host.docker.internal:11434/v1
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - colmo_data:/data
+    restart: unless-stopped
+
+volumes:
+  colmo_data:

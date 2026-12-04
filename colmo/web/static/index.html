@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COLMo Studio — Cloud-Orchestrated Local Model Harness</title>
+  <style>
+    body { font-size: 14px; }
+    h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.03em; }
+    h2 { font-size: 17px; line-height: 1.3; }
+    h3 { font-size: 12px; }
+  </style>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <div class="brand-name">COLMo</div>
+          <div class="brand-sub">Orchestration Harness</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="orchestrate">
+          <span class="nav-dot"></span>Orchestrate
+        </button>
+        <button class="nav-item" data-view="runs">
+          <span class="nav-dot"></span>Traces &amp; Runs
+        </button>
+        <button class="nav-item" data-view="economics">
+          <span class="nav-dot"></span>Economics
+        </button>
+        <button class="nav-item" data-view="models">
+          <span class="nav-dot"></span>Models &amp; Gateway
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card" id="sidebar-status">
+          <div class="status-row">
+            <span class="badge badge-cloud">CLOUD</span>
+            <span class="mono truncate" id="status-cloud-model">loading…</span>
+          </div>
+          <div class="status-row">
+            <span class="badge badge-local">LOCAL</span>
+            <span class="mono truncate" id="status-local-model">loading…</span>
+          </div>
+          <div class="status-meta" id="status-mode-label">Connecting…</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- VIEW 1: ORCHESTRATE -->
+      <section class="view active" id="view-orchestrate">
+        <header class="view-header">
+          <div>
+            <h1>Orchestrate Workbench</h1>
+            <p class="subtitle">
+              Use a SOTA cloud supervisor to plan, verify, escalate, and synthesize while local small models read your documents.
+            </p>
+          </div>
+          <div class="header-actions">
+            <label class="btn btn-secondary" for="file-upload-input">Upload Files</label>
+            <input type="file" id="file-upload-input" multiple hidden />
+            <button class="btn btn-secondary" id="btn-add-doc">+ Add Doc</button>
+          </div>
+        </header>
+
+        <div class="sample-bar" id="sample-bar">
+          <span class="sample-label">Quick Workspaces:</span>
+        </div>
+
+        <div class="workbench-grid">
+          <div class="workbench-left">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Task &amp; Question</h2>
+                <div class="mode-pills" id="mode-pills">
+                  <button class="pill active" data-mode="adaptive">Adaptive</button>
+                  <button class="pill" data-mode="static">Static</button>
+                  <button class="pill" data-mode="local_only">Local Only</button>
+                  <button class="pill" data-mode="cloud_only">Cloud Only</button>
+                </div>
+              </div>
+              <textarea
+                id="question-input"
+                class="textarea"
+                rows="3"
+                placeholder="Ask a complex question across your documents..."
+              ></textarea>
+
+              <details class="policy-details" id="policy-details">
+                <summary>Adaptive Verification &amp; Escalation Policy</summary>
+                <div class="policy-grid">
+                  <label class="field">
+                    <span>Confidence Threshold (<strong id="val-conf">0.65</strong>)</span>
+                    <input type="range" id="pol-conf" min="0" max="1" step="0.05" value="0.65" />
+                  </label>
+                  <label class="field">
+                    <span>Semantic Verify Below (<strong id="val-sem">0.85</strong>)</span>
+                    <input type="range" id="pol-sem" min="0" max="1" step="0.05" value="0.85" />
+                  </label>
+                  <label class="field">
+                    <span>Max Local Retries</span>
+                    <input type="number" id="pol-retries" min="0" max="5" value="1" class="input" />
+                  </label>
+                  <label class="field">
+                    <span>Max Cloud Escalations</span>
+                    <input type="number" id="pol-escalations" min="0" max="10" value="2" class="input" />
+                  </label>
+                  <label class="field checkbox-field">
+                    <input type="checkbox" id="pol-semantic-enabled" checked />
+                    <span>Enable cloud semantic verification</span>
+                  </label>
+                  <label class="field checkbox-field">
+                    <input type="checkbox" id="pol-escalate-enabled" checked />
+                    <span>Allow targeted cloud escalation</span>
+                  </label>
+                </div>
+              </details>
+
+              <div class="action-bar">
+                <button class="btn btn-primary" id="btn-run">Run Orchestration</button>
+                <button class="btn btn-secondary" id="btn-compare">Compare Modes (3x)</button>
+                <span class="mono muted" id="total-doc-tokens">0 tokens</span>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Source Documents (<span id="doc-count">0</span>)</h2>
+                <span class="hint">Read locally by small model — cloud planner sees metadata only</span>
+              </div>
+              <div class="doc-list" id="doc-list"></div>
+            </div>
+          </div>
+
+          <div class="workbench-right">
+            <div class="panel" id="pipeline-panel">
+              <div class="panel-header">
+                <h2>Live Orchestration Pipeline</h2>
+                <span class="mono muted" id="pipeline-status">Ready</span>
+              </div>
+              <div class="timeline" id="pipeline-timeline">
+                <div class="empty-state">
+                  Select a sample workspace or upload files, then click <strong>Run Orchestration</strong> to watch cloud planning, parallel local extraction, verification, and targeted escalation stream live.
+                </div>
+              </div>
+            </div>
+
+            <div class="panel hidden" id="result-panel">
+              <div class="panel-header">
+                <h2>Result &amp; Economics</h2>
+                <span class="mono muted" id="result-run-id"></span>
+              </div>
+              <div class="kpi-strip" id="result-kpis"></div>
+
+              <div class="result-section">
+                <h3>Synthesized Answer</h3>
+                <div class="answer-box" id="result-answer"></div>
+              </div>
+
+              <div class="result-section" id="citations-section">
+                <h3>Verified Source Citations (<span id="citations-count">0</span>)</h3>
+                <div class="citations-list" id="result-citations"></div>
+              </div>
+
+              <div class="result-section" id="subtasks-section">
+                <h3>Subtask Verification &amp; Escalation Breakdown</h3>
+                <div class="subtasks-list" id="result-subtasks"></div>
+              </div>
+            </div>
+
+            <div class="panel hidden" id="compare-panel">
+              <div class="panel-header">
+                <h2>Side-by-Side Mode Comparison</h2>
+                <span class="mono muted">Adaptive vs Local-Only vs Cloud-Only</span>
+              </div>
+              <div class="compare-grid" id="compare-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TRACES & RUNS -->
+      <section class="view" id="view-runs">
+        <header class="view-header">
+          <div>
+            <h1>Traces &amp; Run History</h1>
+            <p class="subtitle">Every orchestration run is persisted locally in SQLite with full request-boundary fingerprints and token accounting.</p>
+          </div>
+          <div class="header-actions">
+            <div class="mode-pills" id="runs-filter-pills">
+              <button class="pill active" data-filter="">All</button>
+              <button class="pill" data-filter="adaptive">Adaptive</button>
+              <button class="pill" data-filter="static">Static</button>
+              <button class="pill" data-filter="local_only">Local Only</button>
+              <button class="pill" data-filter="cloud_only">Cloud Only</button>
+            </div>
+            <button class="btn btn-secondary" id="btn-refresh-runs">Refresh</button>
+          </div>
+        </header>
+
+        <div class="runs-layout">
+          <div class="panel runs-list-panel">
+            <div id="runs-list" class="runs-list"></div>
+          </div>
+          <div class="panel trace-detail-panel" id="trace-detail-panel">
+            <div class="empty-state">Select a run to inspect its full cloud/local trace waterfall, request byte boundaries, and verified citations.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: ECONOMICS -->
+      <section class="view" id="view-economics">
+        <header class="view-header">
+          <div>
+            <h1>Economics &amp; Savings Analytics</h1>
+            <p class="subtitle">Compare observed hybrid costs against counterfactual cloud-only reading costs, and reprice local GPU compute dynamically.</p>
+          </div>
+          <div class="header-actions gpu-slider-box">
+            <label class="mono">Local GPU Rate: <strong id="gpu-rate-label">$0.50/hr</strong></label>
+            <input type="range" id="gpu-rate-slider" min="0" max="4" step="0.1" value="0.5" />
+          </div>
+        </header>
+
+        <div class="kpi-strip large" id="econ-kpis"></div>
+
+        <div class="econ-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Cost &amp; Offload by Mode</h2>
+            </div>
+            <div id="econ-mode-table"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Recent Runs: Actual vs Cloud-Only Cost</h2>
+            </div>
+            <div id="econ-bars" class="econ-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: MODELS & GATEWAY -->
+      <section class="view" id="view-models">
+        <header class="view-header">
+          <div>
+            <h1>Models, Local Runtimes &amp; OpenAI Gateway</h1>
+            <p class="subtitle">Connect any SOTA cloud supervisor (Claude, GPT, OpenRouter) with your local small-model runner (Ollama, vLLM, LM Studio, MLX).</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-probe">Probe Local Runtimes</button>
+            <button class="btn btn-primary" id="btn-save-config">Save Configuration</button>
+          </div>
+        </header>
+
+        <div class="models-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <h2>SOTA Cloud Supervisor</h2>
+              <div id="cloud-creds-badges" class="creds-row"></div>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Preset</span>
+                <select id="cfg-cloud-preset" class="input"></select>
+              </label>
+              <label class="field">
+                <span>Provider</span>
+                <select id="cfg-cloud-provider" class="input">
+                  <option value="demo">demo (Offline Interactive)</option>
+                  <option value="anthropic">anthropic (Claude Messages API)</option>
+                  <option value="openai">openai (OpenAI API)</option>
+                  <option value="openai_compatible">openai_compatible (OpenRouter / Proxy)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Model ID</span>
+                <input type="text" id="cfg-cloud-model" class="input mono" />
+              </label>
+              <label class="field">
+                <span>API Key Env Var</span>
+                <input type="text" id="cfg-cloud-key-env" class="input mono" />
+              </label>
+              <label class="field">
+                <span>Base URL (optional)</span>
+                <input type="text" id="cfg-cloud-base-url" class="input mono" placeholder="Default provider URL" />
+              </label>
+              <div class="inline-two">
+                <label class="field">
+                  <span>Input $/1M</span>
+                  <input type="number" id="cfg-cloud-in-cost" class="input mono" step="0.05" min="0" />
+                </label>
+                <label class="field">
+                  <span>Output $/1M</span>
+                  <input type="number" id="cfg-cloud-out-cost" class="input mono" step="0.05" min="0" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>Local Small-Model Worker</h2>
+              <span class="badge badge-local">Token-Heavy Reader</span>
+            </div>
+            <div class="form-grid">
+              <label class="field">
+                <span>Provider</span>
+                <select id="cfg-local-provider" class="input">
+                  <option value="demo">demo (Offline Interactive)</option>
+                  <option value="openai_compatible">openai_compatible (Ollama / vLLM / LM Studio / MLX)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Runtime</span>
+                <select id="cfg-local-runtime" class="input">
+                  <option value="demo">demo</option>
+                  <option value="ollama">ollama</option>
+                  <option value="lmstudio">lmstudio</option>
+                  <option value="vllm">vllm</option>
+                  <option value="mlx">mlx</option>
+                  <option value="custom">custom</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Local Model ID</span>
+                <input type="text" id="cfg-local-model" class="input mono" />
+              </label>
+              <label class="field">
+                <span>Endpoint Base URL</span>
+                <input type="text" id="cfg-local-base-url" class="input mono" />
+              </label>
+              <label class="field">
+                <span>Local GPU $/hour (for economics)</span>
+                <input type="number" id="cfg-local-gpu-cost" class="input mono" step="0.05" min="0" />
+              </label>
+            </div>
+
+            <div class="probe-section">
+              <h3>Detected Local Servers</h3>
+              <div id="probe-results" class="probe-list">
+                <div class="muted">Click <strong>Probe Local Runtimes</strong> to scan Ollama, LM Studio, vLLM, and MLX on this machine.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel gateway-panel">
+          <div class="panel-header">
+            <h2>Drop-In OpenAI-Compatible Hybrid Gateway</h2>
+            <span class="mono badge badge-system">POST /v1/chat/completions</span>
+          </div>
+          <p class="subtitle">Point any OpenAI SDK, agent framework, or IDE directly at COLMo. Select <code>colmo/adaptive</code>, <code>colmo/static</code>, <code>colmo/local</code>, or <code>colmo/cloud</code> as the model name.</p>
+          <pre class="code-block" id="gateway-snippet"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

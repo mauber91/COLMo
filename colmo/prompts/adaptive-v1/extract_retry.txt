@@ -1,0 +1,12 @@
+Return JSON only. Your previous extraction had a verification issue: {feedback}
+Re-read the supplied source chunks carefully and fix the issue.
+Every citation MUST copy exact verbatim evidence_text from the chunk along with its exact document_id and chunk_id.
+If the source genuinely does not answer the instruction, say so clearly and set confidence below 0.3.
+
+Schema: {{"answer":"...","confidence":0.0,"citations":[{{"document_id":"...","chunk_id":"...","evidence_text":"..."}}]}}
+
+Question: {question}
+Instruction: {instruction}
+Previous answer: {previous_answer}
+Source:
+{source}

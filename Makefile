@@ -1,9 +1,15 @@
-.PHONY: sync check test lint type build phase1 v0-pilot v0-pilot-dry-run qasper-pilot phase2-smoke phase2-lfm-smoke phase2-qasper phase2-qasper-resume deepswe-prepare deepswe-lfm-smoke deepswe-lfm-named-tool-smoke deepswe-lfm-cloud-plan-paired deepswe-lfm-cloud-staged
+.PHONY: sync check test lint type build serve serve-demo phase1 v0-pilot v0-pilot-dry-run qasper-pilot phase2-smoke phase2-lfm-smoke phase2-qasper phase2-qasper-resume deepswe-prepare deepswe-lfm-smoke deepswe-lfm-named-tool-smoke deepswe-lfm-cloud-plan-paired deepswe-lfm-cloud-staged
 
 sync:
 	uv sync --frozen --extra dev --python 3.12
 
 check: lint type test
+
+serve:
+	uv run colmo serve
+
+serve-demo:
+	uv run colmo serve --demo
 
 test:
 	uv run pytest -q
