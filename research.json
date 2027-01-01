@@ -1,0 +1,11 @@
+{
+  "title": "COLMo",
+  "question": "How much document reading can a cloud model delegate to local models while preserving answer quality?",
+  "overview": "COLMo lets a cloud model plan a task and check the answer while smaller local models read documents and extract evidence. I’m measuring the trade-offs in accuracy, latency and cloud usage.",
+  "status": "Ongoing",
+  "phase": "Local model evaluation",
+  "update": "On 20 QASPER development questions, a fixed delegation strategy scored 0.293 F1, below the local model alone at 0.324. The cloud reference used known answers, so this diagnostic cannot establish savings against a live cloud model.",
+  "next": "Compare against a live cloud model, test a second domain and review failures by hand.",
+  "report": "reports/phase2_qasper_qwen_diagnostic_v1.md",
+  "figures": []
+}
